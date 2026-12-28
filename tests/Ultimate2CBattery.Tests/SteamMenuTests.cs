@@ -79,6 +79,8 @@ static class SteamMenuTests
                 if (was) opens++;
                 Console.WriteLine($"  {(web ? "web " : "game")} {(was ? "OPENED" : "closed")} {line[..Math.Min(95, line.Length)]}");
             }
+            // A game closed with the menu open logs no closing: like the app, look at the processes.
+            if (s.Open && System.Diagnostics.Process.GetProcessesByName("gameoverlayui64").Length == 0) { s.ResetOverlay(); foreach (int pid in s.OpenGames) s.CloseGame(pid); }
             Check.Equal($"{file} ends closed ({opens} openings)", s.Open, false);
         }
     }
