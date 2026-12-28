@@ -15,7 +15,7 @@ A primeira ferramenta daqui é o **Ultimate 2C Battery**, descrito nesta página
 
 [![Assista ao vídeo: como instalar o Ultimate 2C Battery](../media/preview.pt-BR.png)](../media/how-to-install.pt-BR.mp4)
 
-**[Assista ao vídeo da instalação em português](../media/how-to-install.pt-BR.mp4)** (2 min 8 s, com música e texto na tela).
+**[Assista ao vídeo em português](../media/how-to-install.pt-BR.mp4)**: instalação, avisos, L4 e R4, e temas (2 min 40 s, com música e texto na tela).
 
 > [!IMPORTANT]
 > **Este é um projeto não oficial, sem nenhum vínculo com a 8BitDo.** O programa e o patch não são feitos, autorizados, patrocinados nem apoiados pela empresa. O nome dela aparece aqui só para identificar o controle compatível.

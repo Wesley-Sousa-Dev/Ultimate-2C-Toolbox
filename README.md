@@ -15,7 +15,7 @@ The first tool here is **Ultimate 2C Battery**, described on this page. More too
 
 [![Watch the video: how to install Ultimate 2C Battery](docs/media/preview.en.png)](docs/media/how-to-install.en.mp4)
 
-**[Watch the installation video in English](docs/media/how-to-install.en.mp4)** (2 min 8 s, with music and on-screen text).
+**[Watch the video in English](docs/media/how-to-install.en.mp4)**: installation, notifications, L4 and R4, and themes (2 min 40 s, with music and on-screen text).
 
 > [!IMPORTANT]
 > **This is an unofficial project, with no connection to 8BitDo.** The app and the patch are not made, authorized, sponsored or supported by the company. Its name appears here only to identify the compatible controller.
