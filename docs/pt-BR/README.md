@@ -121,12 +121,32 @@ O programa fica na bandeja, perto do relógio. Clique com o botão direito no í
 
 - ver a bateria ou testar o aviso;
 - configurar o L4 e o R4;
-- mudar a posição e o tamanho do aviso;
+- [customizar a interface](#temas): cores, imagens, posição e tamanho;
 - ligar ou desligar a bateria no menu da Steam e o início com o Windows.
 
 O controle precisa estar no modo **X-input** (segure X + Home ao ligar) para a bateria aparecer em 2.4 GHz.
 
 Em jogos em tela cheia exclusiva o aviso pode não aparecer. Use o modo janela sem bordas.
+
+## Temas
+
+No menu da bandeja, abra **Customizar interface**. Tudo o que você muda aparece na hora, e nada é salvo até você clicar em **Salvar e usar**.
+
+- **Cores:** qualquer cor, pelo código, no quadro de cores ou com um conta-gotas que pega a cor de qualquer coisa na tela. Cada situação tem a sua: conectado, carregando, carga completa, bateria baixa e assim por diante.
+- **Três imagens:** de fundo, intermediária e superior, cada uma com sua transparência, efeito fosco, vivacidade, tamanho e posição. Nas de cima, use PNG com fundo transparente.
+- **Um visual ou vários:** use o mesmo visual em todas as notificações ou dê um próprio a algumas delas.
+- **Programa:** a janela que configura o L4 e o R4 e o menu da bandeja também seguem o tema.
+
+O programa vem com quatro temas: Steam, Oceano, Noite Vermelha e Rosa Choque. Mudar um deles cria uma cópia, então o original continua sempre lá.
+
+Para compartilhar um tema, use **Exportar** e **Importar**. O arquivo exportado é um `.zip` com:
+
+```text
+theme.json     cores, transparência de cada imagem e em qual camada ela fica
+assets/        as imagens
+```
+
+Seus temas ficam em `%LOCALAPPDATA%\Ultimate2CBattery\themes`, nesse mesmo formato, e desinstalar o programa não os apaga. Só compartilhe imagens que você tem o direito de compartilhar.
 
 ## L4 e R4
 

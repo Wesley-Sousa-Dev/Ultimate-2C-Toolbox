@@ -121,12 +121,32 @@ The app lives in the tray, next to the clock. Right-click its icon to:
 
 - show the battery or test the notification;
 - set up L4 and R4;
-- change the position and size of the notification;
+- [customize the interface](#themes): colors, images, position and size;
 - turn on or off the battery in the Steam menu and the start with Windows.
 
 The controller must be in **X-input** mode (hold X + Home while turning it on) for the level to appear over 2.4 GHz.
 
 In exclusive fullscreen games the notification may not appear. Use borderless windowed mode.
+
+## Themes
+
+In the tray menu, open **Customize interface**. Everything you change shows up right away, and nothing is saved until you click **Save and use**.
+
+- **Colors:** any color, by code, on the color square or with an eyedropper that picks it from anything on the screen. Each situation has its own: connected, charging, fully charged, low battery and so on.
+- **Three images:** background, middle and front, each with its own transparency, frosted effect, vividness, size and position. Use PNG with a transparent background in the ones on top.
+- **One look or many:** use the same look for every notification or give some of them their own.
+- **App:** the window that sets up L4 and R4 and the tray menu also follow the theme.
+
+The app comes with four themes: Steam, Ocean, Red Night and Hot Pink. Changing one of them creates a copy, so the original is always there.
+
+To share a theme, use **Export** and **Import**. The exported file is a `.zip` with:
+
+```text
+theme.json     colors, transparency of each image and which layer it goes on
+assets/        the images
+```
+
+Your themes are in `%LOCALAPPDATA%\Ultimate2CBattery\themes`, in that same format, and uninstalling the app does not delete them. Only share images that you have the right to share.
 
 ## L4 and R4
 
