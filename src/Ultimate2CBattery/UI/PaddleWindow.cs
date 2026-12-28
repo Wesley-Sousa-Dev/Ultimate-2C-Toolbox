@@ -18,9 +18,11 @@ public sealed class PaddleWindow : Window
     readonly AppSettings settings;
     readonly StackPanel body = new();
     readonly TextBlock title = new() { FontSize = 28, FontWeight = FontWeights.Bold, Margin = new(0, 0, 0, 6), TextWrapping = TextWrapping.Wrap };
-    readonly TextBlock hint = new() { FontSize = 14, Foreground = Theme.Muted, Margin = new(0, 16, 0, 0), TextWrapping = TextWrapping.Wrap };
+    readonly TextBlock hint = new() { FontSize = 14, Margin = new(0, 16, 0, 0), TextWrapping = TextWrapping.Wrap };
     readonly DispatcherTimer nav = new() { Interval = TimeSpan.FromMilliseconds(30) };
-    readonly GamepadDrawing drawing = new();
+    readonly Palette look;
+    readonly LayerStack layers = new();
+    readonly GamepadDrawing drawing;
     Btn before = (Btn)uint.MaxValue;
     long navQuietUntil;
     Action? back;
@@ -29,14 +31,15 @@ public sealed class PaddleWindow : Window
     MapMode mode;
     Btn chosen;
 
-    public PaddleWindow(AppSettings settings)
+    public PaddleWindow(AppSettings settings, Palette look, AppTheme theme)
     {
-        this.settings = settings;
+        this.settings = settings; this.look = look;
+        drawing = new(look); hint.Foreground = look.Muted;
         Title = Loc.T("Ultimate 2C · L4 and R4", "Ultimate 2C · L4 e R4");
         Width = 980; Height = 640; MinWidth = 860; MinHeight = 600; WindowStartupLocation = WindowStartupLocation.CenterScreen;
-        Background = Theme.Dark; Foreground = Theme.Text; FontFamily = Theme.Font;
+        Background = look.Dark; Foreground = look.Text; FontFamily = Theme.Font;
 
-        var caption = new TextBlock { Text = Loc.T("L4 and R4 are on top, next to L1 and R1", "L4 e R4 ficam em cima, ao lado do L1 e do R1"), Foreground = Theme.Muted, HorizontalAlignment = HorizontalAlignment.Center };
+        var caption = new TextBlock { Text = Loc.T("L4 and R4 are on top, next to L1 and R1", "L4 e R4 ficam em cima, ao lado do L1 e do R1"), Foreground = look.Muted, HorizontalAlignment = HorizontalAlignment.Center };
         var left = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new(0, 0, 36, 0) };
         left.Children.Add(drawing); left.Children.Add(caption);
 
@@ -47,7 +50,10 @@ public sealed class PaddleWindow : Window
         var scroll = new ScrollViewer { Content = right, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Focusable = false };
         Grid.SetColumn(scroll, 1);
         grid.Children.Add(left); grid.Children.Add(scroll);
-        Content = grid;
+        var stack = new Grid();
+        stack.Children.Add(layers); stack.Children.Add(grid);
+        Content = stack;
+        Use(theme);
 
         PreviewKeyDown += (_, e) => { if (e.Key == Key.Escape) { GoBack(); e.Handled = true; } };
         foreach (var c in new[] { settings.L4, settings.R4 }) if (c is { Mode: MapMode.AutoTurbo, TurboLost: false }) noisy |= c.Buttons;
@@ -56,6 +62,9 @@ public sealed class PaddleWindow : Window
         Closed += (_, _) => { nav.Stop(); test?.Cancel(); };
         Home();
     }
+
+    /// <summary>The colors change through the palette; this changes the images behind.</summary>
+    public void Use(AppTheme theme) => layers.Apply(theme, theme.App.Layers);
 
     void Highlight(string? which, bool mapping = false, bool star = false) => drawing.Highlight(which != "R4", which != "L4", mapping, star);
 
@@ -108,12 +117,12 @@ public sealed class PaddleWindow : Window
 
     TextBlock Say(string text, Brush? color = null, double size = 17)
     {
-        var t = new TextBlock { Text = text, TextWrapping = TextWrapping.Wrap, FontSize = size, Foreground = color ?? Theme.Text, Margin = new(0, 6, 0, 6) };
+        var t = new TextBlock { Text = text, TextWrapping = TextWrapping.Wrap, FontSize = size, Foreground = color ?? look.Text, Margin = new(0, 6, 0, 6) };
         body.Children.Add(t);
         return t;
     }
 
-    void Option(string text, Action click) => body.Children.Add(FlatButton.Create(text, click));
+    void Option(string text, Action click) => body.Children.Add(FlatButton.Create(text, click, null, look));
 
     // ------------------------------------------------------------ pages
 
@@ -137,9 +146,9 @@ public sealed class PaddleWindow : Window
         Page(Loc.T("Which button do you want to set up?", "Qual botão configurar?"), null, Loc.T("A or Enter: choose   ·   B or Esc: close", "A ou Enter: escolher   ·   B ou Esc: fechar"));
         Highlight(null);
         foreach (string p in new[] { "L4", "R4" }) Option(p, () => { paddle = p; Highlight(p); Modes(); });
-        Say(Loc.T("Last setting confirmed here", "Última configuração confirmada aqui"), Theme.Blue, 15);
+        Say(Loc.T("Last setting confirmed here", "Última configuração confirmada aqui"), look.Accent, 15);
         Say($"L4: {Describe(settings.L4)}\nR4: {Describe(settings.R4)}", null, 15);
-        Say(Loc.T("The app cannot read what is stored in the controller; it only remembers the last test that passed.", "O programa não consegue ler o que está gravado no controle; ele só lembra do último teste que deu certo."), Theme.Muted, 14);
+        Say(Loc.T("The app cannot read what is stored in the controller; it only remembers the last test that passed.", "O programa não consegue ler o que está gravado no controle; ele só lembra do último teste que deu certo."), look.Muted, 14);
     }
 
     void Modes()
@@ -160,7 +169,7 @@ public sealed class PaddleWindow : Window
         Page(combo ? Loc.T("Choose the buttons", "Escolha os botões") : Loc.T("Choose the button", "Escolha o botão"), Modes);
         Highlight(paddle);
         Say(Loc.T("Controller buttons only. Keyboard keys and stick movements are not supported.", "Só botões do controle. Teclas do teclado e movimentos dos analógicos não são suportados.")
-            + (turbo ? Loc.T(" D-pad, View, Menu and Home do not support turbo.", " D-pad, View, Menu e Home não aceitam turbo.") : ""), Theme.Muted, 14);
+            + (turbo ? Loc.T(" D-pad, View, Menu and Home do not support turbo.", " D-pad, View, Menu e Home não aceitam turbo.") : ""), look.Muted, 14);
         string atLeastTwo = Loc.T("Choose at least two", "Escolha pelo menos dois");
         var wrap = new WrapPanel();
         Button? go = null;
@@ -172,14 +181,14 @@ public sealed class PaddleWindow : Window
             {
                 if (!combo) { chosen = b; Steps(); return; }
                 chosen ^= b;
-                k!.Background = chosen.HasFlag(b) ? Theme.Line : Theme.Panel;
+                k!.Background = chosen.HasFlag(b) ? look.Line : look.Panel;
                 go!.IsEnabled = System.Numerics.BitOperations.PopCount((uint)chosen) >= 2;
                 ((TextBlock)go.Content).Text = go.IsEnabled ? Loc.T($"Continue with {GamepadReader.Text(chosen)}", $"Continuar com {GamepadReader.Text(chosen)}") : atLeastTwo;
-            }, 78);
+            }, 78, look);
             wrap.Children.Add(k);
         }
         body.Children.Add(wrap);
-        if (combo) { go = FlatButton.Create(atLeastTwo, Steps); go.IsEnabled = false; body.Children.Add(go); }
+        if (combo) { go = FlatButton.Create(atLeastTwo, Steps, null, look); go.IsEnabled = false; body.Children.Add(go); }
     }
 
     void Steps()
@@ -194,29 +203,29 @@ public sealed class PaddleWindow : Window
             Say(Loc.T($"1.  Hold {paddle}.\n2.  Without letting go, press the mapping button (square).\n3.  Let go of everything.",
                 $"1.  Segure {paddle}.\n2.  Sem soltar, aperte o botão de mapeamento (quadrado).\n3.  Solte tudo."));
             Say(Loc.T($"If it does not clear, repeat the original steps: hold {paddle} + the button that was mapped and press the square.",
-                $"Se não limpar, repita o procedimento original: segure {paddle} + o botão que estava mapeado e aperte o quadrado."), Theme.Muted, 14);
+                $"Se não limpar, repita o procedimento original: segure {paddle} + o botão que estava mapeado e aperte o quadrado."), look.Muted, 14);
         }
         else
         {
             Say(Loc.T($"1.  Hold {paddle} + {b}.\n2.  Without letting go, press the mapping button (square).\n3.  Let go of everything.",
                 $"1.  Segure {paddle} + {b}.\n2.  Sem soltar, aperte o botão de mapeamento (quadrado).\n3.  Solte tudo."));
-            Say(Loc.T($"The mapping light blinks when you use the configured {paddle}.", $"A luz de mapeamento pisca quando você usa o {paddle} configurado."), Theme.Muted, 14);
+            Say(Loc.T($"The mapping light blinks when you use the configured {paddle}.", $"A luz de mapeamento pisca quando você usa o {paddle} configurado."), look.Muted, 14);
             if (mode is MapMode.Turbo or MapMode.AutoTurbo) TurboSteps(b, mode == MapMode.AutoTurbo);
         }
-        Say(Loc.T("The controller buttons do not navigate on this screen, so you can hold any of them, including A and B.", "Nesta tela os botões do controle não navegam, para você poder segurar qualquer um, inclusive A e B."), Theme.Muted, 14);
+        Say(Loc.T("The controller buttons do not navigate on this screen, so you can hold any of them, including A and B.", "Nesta tela os botões do controle não navegam, para você poder segurar qualquer um, inclusive A e B."), look.Muted, 14);
         Option(Loc.T("Done, test it", "Pronto, testar"), Test);
         Option(Loc.T("Back", "Voltar"), GoBack);
     }
 
     void TurboSteps(string b, bool auto)
     {
-        Say(auto ? Loc.T("Then turn on auto turbo", "Depois, ligue o turbo automático") : Loc.T("Then turn on turbo", "Depois, ligue o turbo"), Theme.Blue);
+        Say(auto ? Loc.T("Then turn on auto turbo", "Depois, ligue o turbo automático") : Loc.T("Then turn on turbo", "Depois, ligue o turbo"), look.Accent);
         Say(Loc.T($"4.  Hold {paddle} and press the star {(auto ? "TWICE" : "ONCE")}.", $"4.  Segure {paddle} e aperte a estrela {(auto ? "DUAS vezes" : "UMA vez")}."));
         Say(auto
             ? Loc.T($"{b} keeps repeating without you holding {paddle}.", $"O {b} fica se repetindo sem você segurar o {paddle}.")
-            : Loc.T($"{b} repeats only while you hold {paddle}.", $"O {b} se repete só enquanto você segura o {paddle}."), Theme.Muted, 14);
+            : Loc.T($"{b} repeats only while you hold {paddle}.", $"O {b} se repete só enquanto você segura o {paddle}."), look.Muted, 14);
         Say(Loc.T($"To turn it off: hold {paddle} and press the star. Turbo is lost when the controller turns off or disconnects.",
-            $"Para desligar: segure {paddle} e aperte a estrela. O turbo se perde quando o controle desliga ou desconecta."), Theme.Muted, 14);
+            $"Para desligar: segure {paddle} e aperte a estrela. O turbo se perde quando o controle desliga ou desconecta."), look.Muted, 14);
     }
 
     // ------------------------------------------------------------ test
@@ -229,12 +238,12 @@ public sealed class PaddleWindow : Window
         if (GamepadReader.Read() == null)
         {
             Say(Loc.T("No XInput controller found. Turn the controller on over 2.4 GHz in X-input mode (hold X + Home when turning it on) and try again.",
-                "Nenhum controle XInput encontrado. Ligue o controle em 2.4 GHz no modo X-input (segure X + Home ao ligar) e tente de novo."), Theme.Yellow);
+                "Nenhum controle XInput encontrado. Ligue o controle em 2.4 GHz no modo X-input (segure X + Home ao ligar) e tente de novo."), look.Highlight);
             Option(Loc.T("Try again", "Tentar de novo"), Test);
             return;
         }
         var cts = test = new CancellationTokenSource();
-        var order = Say(Loc.T("Let go of all buttons…", "Solte todos os botões…"), Theme.Blue, 22);
+        var order = Say(Loc.T("Let go of all buttons…", "Solte todos os botões…"), look.Accent, 22);
         var live = Say("", null, 18);
         string b = GamepadReader.Text(chosen);
         try
@@ -296,10 +305,10 @@ public sealed class PaddleWindow : Window
             if (paddle == "L4") settings.L4 = saved; else settings.R4 = saved;
             settings.Save();
             string b = GamepadReader.Text(chosen);
-            Say(mode is MapMode.Single or MapMode.Combo ? Loc.T($"{paddle} now does the same as {b}.", $"O {paddle} agora faz o mesmo que o {b}.") : $"{paddle}: {Describe(saved)}", Theme.Green, 20);
+            Say(mode is MapMode.Single or MapMode.Combo ? Loc.T($"{paddle} now does the same as {b}.", $"O {paddle} agora faz o mesmo que o {b}.") : $"{paddle}: {Describe(saved)}", look.Success, 20);
         }
-        else Say(problem, Theme.Yellow, 20);
-        Say(result, Theme.Muted, 15);
+        else Say(problem, look.Highlight, 20);
+        Say(result, look.Muted, 15);
         if (original != "") Say(original, null, 16);
         if (problem != null)
         {

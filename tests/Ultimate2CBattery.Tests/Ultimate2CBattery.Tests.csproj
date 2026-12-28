@@ -12,6 +12,8 @@
     <Compile Include="../../src/Ultimate2CBattery/Battery/*.cs" LinkBase="App" />
     <Compile Include="../../src/Ultimate2CBattery/Gamepad/*.cs" LinkBase="App" />
     <Compile Include="../../src/Ultimate2CBattery/Steam/*.cs" LinkBase="App" />
+    <Compile Include="../../src/Ultimate2CBattery/Theming/*.cs" LinkBase="App" />
+    <EmbeddedResource Include="../../src/Ultimate2CBattery/Assets/themes/ocean/*.png" LogicalName="theme.ocean.%(Filename)%(Extension)" />
     <Compile Include="../../src/Ultimate2CBattery/Setup/FirmwareWriter.cs;../../src/Ultimate2CBattery/Setup/PatchToolStatus.cs;../../src/Ultimate2CBattery/Setup/PatchToolSource.cs;../../src/Ultimate2CBattery/Setup/FileSwap.cs" LinkBase="App" />
     <EmbeddedResource Include="../../third_party/8bitdo-2c-battery-patch/8bitdo-2c-battery-patch.exe" LogicalName="patch.exe" />
   </ItemGroup>

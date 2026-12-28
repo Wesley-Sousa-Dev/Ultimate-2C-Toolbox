@@ -40,7 +40,8 @@ static class NotificationTests
         Check.Equal("cable without percentage", Feed(new(), (D, 40, false, 2), (N, null, false, 2), (C, null, true, 10), (D, 60, false, 3)), "Connected · 40% | Charging | Connected · 60%");
         Check.Equal("cable, then turned off", Feed(new(), (D, 40, false, 2), (C, null, true, 10), (N, null, false, 10)), "Connected · 40% | Charging | Disconnected");
         Check.Equal("turned on already on the cable", Feed(new(), (C, null, true, 10), (N, null, false, 10)), "Charging | Disconnected");
-        Check.Equal("tones", string.Join(" ", NotificationEngine.ToneOf(50, false), NotificationEngine.ToneOf(25, false), NotificationEngine.ToneOf(15, false), NotificationEngine.ToneOf(10, false), NotificationEngine.ToneOf(5, false), NotificationEngine.ToneOf(5, true)), "Normal Warn Warn Critical Critical Good");
+        Check.Equal("levels", string.Join(" ", new (int?, bool)[] { (50, false), (25, false), (15, false), (10, false), (5, false), (null, false), (5, true), (100, true), (null, true) }.Select(l => NotificationEngine.LevelOf(l.Item1, l.Item2))),
+            "Battery LowBattery LowBattery CriticalBattery CriticalBattery Battery Charging Charged Charging");
 
         Loc.Use(portuguese: true);
         Check.Equal("notices in Portuguese", Feed(new(), (D, 60, false, 2), (D, 50, false, 2), (D, 50, true, 2), (N, null, false, 10)), "Conectado · 60% | Bateria 50% | Carregando · 50% | Desconectado · 50%");

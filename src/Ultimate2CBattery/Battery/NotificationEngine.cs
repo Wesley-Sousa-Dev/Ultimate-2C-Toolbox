@@ -20,8 +20,9 @@ public sealed class NotificationEngine
     /// <summary>True during the call that announced a new connection.</summary>
     public bool JustConnected { get; private set; }
 
-    public static Tone ToneOf(int? p, bool charging) =>
-        charging ? Tone.Good : p is null ? Tone.Normal : p <= 10 ? Tone.Critical : p <= 25 ? Tone.Warn : Tone.Normal;
+    /// <summary>What the level alone means: gives the battery its color even in notices about something else.</summary>
+    public static NoticeKind LevelOf(int? p, bool charging) =>
+        charging ? p >= 100 ? NoticeKind.Charged : NoticeKind.Charging : p <= 10 ? NoticeKind.CriticalBattery : p <= 25 ? NoticeKind.LowBattery : NoticeKind.Battery;
 
     static string With(string text, int? p) => p is int v ? $"{text} · {v}%" : text;
 
@@ -35,7 +36,7 @@ public sealed class NotificationEngine
             if (!announced) return null;
             lostAt ??= now;
             if (now - lostAt < DropGrace) return null;
-            var bye = new Notice(With(Loc.T("Disconnected", "Desconectado"), last), last, ToneOf(last, false), false, false);
+            var bye = new Notice(NoticeKind.Disconnected, With(Loc.T("Disconnected", "Desconectado"), last), last);
             announced = charging = false;
             lostAt = null; last = null;
             return bye;
@@ -59,15 +60,15 @@ public sealed class NotificationEngine
             charging = s.Charging;
             Settle(s.Percent);
             return s.Charging
-                ? new Notice(With(Loc.T("Charging", "Carregando"), s.Percent), s.Percent, Tone.Good, true)
-                : new Notice(With(Loc.T("Connected", "Conectado"), s.Percent), s.Percent, ToneOf(s.Percent, false), false);
+                ? new Notice(NoticeKind.Charging, With(Loc.T("Charging", "Carregando"), s.Percent), s.Percent)
+                : new Notice(NoticeKind.Connected, With(Loc.T("Connected", "Conectado"), s.Percent), s.Percent);
         }
 
         if (s.Charging != charging)
         {
             charging = s.Charging;
             Settle(s.Percent);
-            return charging ? new Notice(With(Loc.T("Charging", "Carregando"), s.Percent), s.Percent, Tone.Good, true) : null;
+            return charging ? new Notice(NoticeKind.Charging, With(Loc.T("Charging", "Carregando"), s.Percent), s.Percent) : null;
         }
 
         if (s.Percent is not int p) return null;
@@ -78,7 +79,7 @@ public sealed class NotificationEngine
             var hit = Rising.Where(t => p >= t && !risingDone.Contains(t)).ToList();
             if (hit.Count == 0) return null;
             risingDone.UnionWith(hit);
-            return new Notice(p >= 100 ? Loc.T("Fully charged", "Carga completa") : Loc.T($"Charging · {p}%", $"Carregando · {p}%"), p, Tone.Good, true);
+            return new Notice(LevelOf(p, true), p >= 100 ? Loc.T("Fully charged", "Carga completa") : Loc.T($"Charging · {p}%", $"Carregando · {p}%"), p);
         }
         else
         {
@@ -86,7 +87,7 @@ public sealed class NotificationEngine
             var hit = Falling.Where(t => p <= t && !fallingDone.Contains(t)).ToList();
             if (hit.Count == 0) return null;
             fallingDone.UnionWith(hit);
-            return new Notice(Loc.T($"Battery {p}%", $"Bateria {p}%"), p, ToneOf(p, false), false);
+            return new Notice(LevelOf(p, false), Loc.T($"Battery {p}%", $"Bateria {p}%"), p);
         }
     }
 

@@ -4,8 +4,6 @@ using System.Windows.Controls;
 using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
-using System.Windows.Media.Effects;
-using System.Windows.Shapes;
 using System.Windows.Threading;
 
 namespace Ultimate2CBattery;
@@ -14,41 +12,24 @@ namespace Ultimate2CBattery;
 public sealed class ToastWindow : Window
 {
     readonly AppSettings settings;
-    readonly TextBlock label = new() { FontSize = 21, FontWeight = FontWeights.SemiBold, Foreground = Theme.Text, VerticalAlignment = VerticalAlignment.Center, Margin = new(12, 0, 0, 1) };
-    readonly System.Windows.Shapes.Path pad = new() { Data = Geometry.Parse(Theme.PadShape), Width = 32, Height = 24, Stretch = Stretch.Uniform, VerticalAlignment = VerticalAlignment.Center };
-    readonly Rectangle fill = new() { HorizontalAlignment = HorizontalAlignment.Left, RadiusX = 1.5, RadiusY = 1.5, Margin = new(3) };
-    readonly System.Windows.Shapes.Path bolt = new() { Data = Geometry.Parse("M9,0 L2,9 L7,9 L5,16 L13,6 L8,6 Z"), Fill = Theme.Text, Stroke = Theme.Dark, StrokeThickness = 1, Height = 17, Width = 13, Stretch = Stretch.Uniform };
-    readonly StackPanel battery = new() { Orientation = Orientation.Horizontal, Margin = new(14, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
-    readonly Border accent = new() { Width = 4 }, card, shell;
+    readonly NoticeCard card = new();
+    readonly Border shell;
     readonly TranslateTransform slide = new(40, 0);
     readonly ScaleTransform zoom = new();
     readonly DispatcherTimer timer = new() { Interval = TimeSpan.FromSeconds(3) };
     readonly DispatcherTimer keepTop = new() { Interval = TimeSpan.FromSeconds(1) };
     readonly Queue<Notice> queue = new();
-    Notice? pinned;
+    Notice? pinned, current;
+    AppTheme theme;
     bool showing;
 
-    public ToastWindow(AppSettings settings)
+    public ToastWindow(AppSettings settings, AppTheme theme)
     {
-        this.settings = settings;
+        this.settings = settings; this.theme = theme;
         WindowStyle = WindowStyle.None; AllowsTransparency = true; Background = Brushes.Transparent; ResizeMode = ResizeMode.NoResize;
         ShowInTaskbar = false; ShowActivated = false; Topmost = true; Focusable = false; IsHitTestVisible = false;
         SizeToContent = SizeToContent.WidthAndHeight; FontFamily = Theme.Font; Title = "Ultimate 2C"; UseLayoutRounding = true;
 
-        var cell = new Grid { Width = 40, Height = 20 };
-        cell.Children.Add(new Border { BorderBrush = Theme.Text, BorderThickness = new(1.8), CornerRadius = new(3.5) });
-        cell.Children.Add(fill); cell.Children.Add(bolt);
-        battery.Children.Add(cell);
-        battery.Children.Add(new Rectangle { Width = 3, Height = 8, Fill = Theme.Text, RadiusX = 1, RadiusY = 1, Margin = new(1, 0, 0, 0) });
-
-        var row = new StackPanel { Orientation = Orientation.Horizontal, Margin = new(16, 14, 20, 14) };
-        row.Children.Add(pad); row.Children.Add(label); row.Children.Add(battery);
-        var dock = new DockPanel();
-        DockPanel.SetDock(accent, Dock.Left);
-        dock.Children.Add(accent); dock.Children.Add(row);
-        var bg = new LinearGradientBrush(((SolidColorBrush)Theme.Panel).Color, ((SolidColorBrush)Theme.Dark).Color, 90);
-        card = new Border { Background = bg, CornerRadius = new(4), ClipToBounds = true, BorderBrush = Theme.Line, BorderThickness = new(1), Child = dock,
-            Effect = new DropShadowEffect { BlurRadius = 18, ShadowDepth = 3, Opacity = 0.55 } };
         shell = new Border { Padding = new(20), Child = card, RenderTransform = slide, LayoutTransform = zoom, Opacity = 0 };
         Content = shell;
 
@@ -85,16 +66,20 @@ public sealed class ToastWindow : Window
         else Conceal();
     }
 
+    /// <summary>Changes the look, including of a notice that is on screen.</summary>
+    public void Use(AppTheme theme)
+    {
+        this.theme = theme;
+        if (showing && current != null) Fill(current);
+    }
+
+    /// <summary>After a change of position or size.</summary>
+    public void Refresh() { if (showing && current != null) { Fill(current); UpdateLayout(); Place(); } }
+
     void Fill(Notice n)
     {
-        label.Text = n.Text;
-        var color = Theme.Of(n.Tone);
-        accent.Background = color;
-        pad.Fill = n.Connected ? color : Theme.Muted;
-        battery.Visibility = n.Percent is null && !n.Charging ? Visibility.Collapsed : Visibility.Visible;
-        fill.Fill = color;
-        fill.Width = 34 * Math.Clamp(n.Percent ?? 0, 0, 100) / 100.0;
-        bolt.Visibility = n.Charging ? Visibility.Visible : Visibility.Collapsed;
+        current = n;
+        card.Show(theme, n);
         zoom.ScaleX = zoom.ScaleY = settings.Scale;
     }
 

@@ -41,10 +41,10 @@ public static class Program
         if (args.Contains("--install-only")) { Installation.Install(); Installation.Launch(); return 0; } // just the app, no firmware
         if (!Installation.RunningInstalled && !simulate) return RunSetup(null);
 #endif
-        return RunTray(quit, simulate, args.Contains("--assistant"));
+        return RunTray(quit, simulate, args.Contains("--assistant"), args.Contains("--customize"));
     }
 
-    static int RunTray(EventWaitHandle quit, bool simulate, bool openPaddles)
+    static int RunTray(EventWaitHandle quit, bool simulate, bool openPaddles, bool openCustomize)
     {
         using var single = new Mutex(true, Id, out bool first);
         if (!first) return 0;
@@ -54,6 +54,7 @@ public static class Program
         using var tray = new TrayIcon(app, simulate);
         ThreadPool.RegisterWaitForSingleObject(quit, (_, _) => app.Dispatcher.BeginInvoke(() => app.Shutdown()), null, -1, true);
         if (openPaddles) app.Dispatcher.BeginInvoke(() => tray.OpenPaddles());
+        if (openCustomize) app.Dispatcher.BeginInvoke(() => tray.OpenCustomize());
         return app.Run();
     }
 
@@ -75,7 +76,17 @@ public static class Program
 #else
         string next = Loc.T("\nNow just delete the program folder.", "\nAgora basta apagar a pasta do programa.");
 #endif
-        try { if (Directory.Exists(AppSettings.Folder)) Directory.Delete(AppSettings.Folder, true); } catch (IOException) { }
+        // Themes are the person's own work: they stay, and the message says where.
+        try
+        {
+            if (Directory.Exists(AppSettings.Themes) && Directory.EnumerateDirectories(AppSettings.Themes).Any())
+            {
+                foreach (string file in Directory.GetFiles(AppSettings.Folder)) File.Delete(file);
+                next += Loc.T($"\n\nYour themes are still in:\n{AppSettings.Themes}", $"\n\nSeus temas continuam em:\n{AppSettings.Themes}");
+            }
+            else if (Directory.Exists(AppSettings.Folder)) Directory.Delete(AppSettings.Folder, true);
+        }
+        catch (IOException) { }
         if (!quiet) MessageBox.Show(Loc.T("Automatic start and settings removed.", "Início automático e configurações removidos.") + next, Name);
     }
 

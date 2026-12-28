@@ -6,12 +6,17 @@ using F = System.Windows.Forms;
 namespace Ultimate2CBattery;
 
 /// <summary>The icon next to the clock: its menu, the battery drawing, and the wiring between monitor, engine and notices.</summary>
-public sealed class TrayIcon : IDisposable
+public sealed class TrayIcon : ICustomizable, IDisposable
 {
     readonly Application app;
     readonly AppSettings settings = AppSettings.Load();
     readonly NotificationEngine engine = new();
+    readonly ThemeStore themes = new(AppSettings.Themes);
+    readonly Palette look;
     readonly ToastWindow toast;
+    AppTheme theme;
+    CustomizeWindow? customize;
+    Notice? held;
     readonly BatteryMonitor? monitor;
     readonly SteamMenuWatcher steam = new();
     readonly F.NotifyIcon icon;
@@ -24,7 +29,9 @@ public sealed class TrayIcon : IDisposable
     public TrayIcon(Application app, bool simulate)
     {
         this.app = app;
-        toast = new ToastWindow(settings);
+        theme = themes.Load(settings.Theme);
+        look = new Palette(theme.App);
+        toast = new ToastWindow(settings, theme);
         if (!settings.FirstRunDone && !simulate) { Autostart.Enabled = true; settings.FirstRunDone = true; settings.Save(); }
 
         icon = new F.NotifyIcon { ContextMenuStrip = BuildMenu(), Text = "Ultimate 2C", Visible = true };
@@ -44,27 +51,14 @@ public sealed class TrayIcon : IDisposable
 
     F.ContextMenuStrip BuildMenu()
     {
-        var menu = new F.ContextMenuStrip();
+        var menu = new F.ContextMenuStrip { Renderer = new TrayMenuLook(look) };
         menu.Items.Add(status);
         menu.Items.Add(new F.ToolStripSeparator());
         Add(menu.Items, Loc.T("Show battery", "Ver bateria"), ShowBattery);
-        Add(menu.Items, Loc.T("Test notification", "Testar aviso"), () => toast.Push(new Notice(Loc.T("Connected · 82%", "Conectado · 82%"), 82, Tone.Normal, false)));
+        Add(menu.Items, Loc.T("Test notification", "Testar aviso"), () => toast.Push(new Notice(NoticeKind.Connected, Loc.T("Connected · 82%", "Conectado · 82%"), 82)));
         Add(menu.Items, Loc.T("Set up L4 and R4…", "Configurar L4 e R4…"), OpenPaddles);
 
-        var position = new F.ToolStripMenuItem(Loc.T("Adjust position", "Ajustar posição"));
-        Add(position.DropDownItems, Loc.T("Move down", "Mais para baixo"), () => Move(20, 0, 0));
-        Add(position.DropDownItems, Loc.T("Move up", "Mais para cima"), () => Move(-20, 0, 0));
-        Add(position.DropDownItems, Loc.T("Move left", "Mais para a esquerda"), () => Move(0, 20, 0));
-        Add(position.DropDownItems, Loc.T("Move right", "Mais para a direita"), () => Move(0, -20, 0));
-        Add(position.DropDownItems, Loc.T("Bigger", "Maior"), () => Move(0, 0, 0.15));
-        Add(position.DropDownItems, Loc.T("Smaller", "Menor"), () => Move(0, 0, -0.15));
-        Add(position.DropDownItems, Loc.T("Reset to default", "Restaurar padrão"), () =>
-        {
-            var d = new AppSettings();
-            (settings.Top, settings.Right, settings.Scale) = (d.Top, d.Right, d.Scale);
-            Move(0, 0, 0);
-        });
-        menu.Items.Add(position);
+        Add(menu.Items, Loc.T("Customize interface…", "Customizar interface…"), OpenCustomize);
 
         var inSteam = Add(menu.Items, Loc.T("Show in the Steam menu", "Mostrar no menu da Steam"), null);
         inSteam.Checked = settings.ShowInSteamMenu; inSteam.Enabled = steam.Available;
@@ -85,19 +79,30 @@ public sealed class TrayIcon : IDisposable
         return i;
     }
 
-    void Move(double down, double left, double scale)
+    public void OpenCustomize()
     {
-        settings.Top = Math.Clamp(settings.Top + down, 0, 900);
-        settings.Right = Math.Clamp(settings.Right + left, 0, 1500);
-        settings.Scale = Math.Clamp(settings.Scale + scale, 0.7, 2.5);
-        settings.Save();
-        toast.Push(new Notice(Loc.T("Battery 82%", "Bateria 82%"), 82, Tone.Normal, false));
+        if (customize is { IsLoaded: true }) { customize.Activate(); return; }
+        customize = new CustomizeWindow(settings, themes, this);
+        customize.Show();
+        customize.Activate();
     }
+
+    void ICustomizable.Wear(AppTheme worn)
+    {
+        theme = worn;
+        look.Load(theme.App);
+        toast.Use(theme);
+        if (paddles is { IsLoaded: true }) paddles.Use(theme);
+        Paint();
+    }
+    void ICustomizable.Push(Notice notice) => toast.Push(notice);
+    void ICustomizable.Hold(Notice? notice) { held = notice; UpdatePin(); }
+    void ICustomizable.Moved() => toast.Refresh();
 
     public void OpenPaddles()
     {
         if (paddles is { IsLoaded: true }) { paddles.Activate(); return; }
-        paddles = new PaddleWindow(settings);
+        paddles = new PaddleWindow(settings, look, theme);
         paddles.Show();
         paddles.Activate();
     }
@@ -128,20 +133,20 @@ public sealed class TrayIcon : IDisposable
         if (r) settings.R4 = settings.R4! with { TurboLost = true };
         settings.Save();
         string which = l && r ? Loc.T("L4 and R4", "L4 e R4") : l ? "L4" : "R4";
-        toast.Push(new Notice(Loc.T($"{which} turbo is off", $"Turbo do {which} desligado"), null, Tone.Warn, false));
+        toast.Push(new Notice(NoticeKind.Turbo, Loc.T($"{which} turbo is off", $"Turbo do {which} desligado"), null));
     }
 
     Notice Describe()
     {
-        if (current.Link == Link.None) return new Notice(Loc.T("Disconnected", "Desconectado"), null, Tone.Normal, false, false);
+        int? p = current.Percent;
+        if (current.Link == Link.None) return new Notice(NoticeKind.Disconnected, Loc.T("Disconnected", "Desconectado"), null);
         string charging = Loc.T("Charging", "Carregando");
-        if (current.Charging) return new Notice(current.Percent is int c ? $"{charging} · {c}%" : charging, current.Percent, Tone.Good, true);
-        string text = current.Percent is int p ? Loc.T($"Battery {p}%", $"Bateria {p}%") : Loc.T("Connected", "Conectado");
-        return new Notice(text, current.Percent, NotificationEngine.ToneOf(current.Percent, false), false);
+        if (current.Charging) return new Notice(NotificationEngine.LevelOf(p, true), p >= 100 ? Loc.T("Fully charged", "Carga completa") : p is null ? charging : $"{charging} · {p}%", p);
+        return p is null ? new Notice(NoticeKind.Connected, Loc.T("Connected", "Conectado"), null) : new Notice(NotificationEngine.LevelOf(p, false), Loc.T($"Battery {p}%", $"Bateria {p}%"), p);
     }
 
     void ShowBattery() => toast.Push(Describe());
-    void UpdatePin() => toast.Pin(steamMenuOpen && settings.ShowInSteamMenu && current.Link != Link.None ? Describe() : null);
+    void UpdatePin() => toast.Pin(held ?? (steamMenuOpen && settings.ShowInSteamMenu && current.Link != Link.None ? Describe() : null));
 
     // ------------------------------------------------------------ drawing
 
@@ -151,10 +156,10 @@ public sealed class TrayIcon : IDisposable
         using (var g = D.Graphics.FromImage(bmp))
         {
             g.SmoothingMode = D.Drawing2D.SmoothingMode.AntiAlias;
-            var tone = current.Link == Link.None ? Theme.Muted : Theme.Of(NotificationEngine.ToneOf(current.Percent, current.Charging));
-            var c = ((System.Windows.Media.SolidColorBrush)tone).Color;
+            string hex = theme.ColorOf(current.Link == Link.None ? NoticeKind.Disconnected : NotificationEngine.LevelOf(current.Percent, current.Charging));
+            var (cr, cg, cb) = ColorMath.Rgb(hex);
             using var pen = new D.Pen(D.Color.White, 2.5f);
-            using var brush = new D.SolidBrush(D.Color.FromArgb(c.R, c.G, c.B));
+            using var brush = new D.SolidBrush(D.Color.FromArgb(cr, cg, cb));
             g.DrawRectangle(pen, 2, 8, 25, 16);
             g.FillRectangle(D.Brushes.White, 28, 13, 3, 6);
             float w = current.Link == Link.None ? 0 : current.Percent is int p ? 20f * p / 100 : 20;

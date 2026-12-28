@@ -8,6 +8,7 @@ BatteryReadingTests.Run();
 MappingTests.Run();
 SteamMenuTests.Run();
 InstallationTests.Run();
+ThemeTests.Run();
 await FirmwareTests.Run();
 await PatchToolSourceTests.Run();
 LocalizationTests.Run();
