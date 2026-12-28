@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="256" height="256">
+  <!-- Source of app.ico at 32 px and up. The 16, 20 and 24 px images use only the gamepad, drawn larger. -->
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#24405a"/>
+      <stop offset="1" stop-color="#141a22"/>
+    </linearGradient>
+  </defs>
+  <rect width="100" height="100" rx="20" fill="url(#bg)"/>
+  <path transform="translate(17 10) scale(2.75)" fill="#66C0F4" d="M7,3 C4,3 2.6,5 1.8,8.5 C1,12 0.4,15.5 1,17.6 C1.6,19.6 4,19.6 5.4,17.8 L7.6,15 L16.4,15 L18.6,17.8 C20,19.6 22.4,19.6 23,17.6 C23.6,15.5 23,12 22.2,8.5 C21.4,5 20,3 17,3 C15.8,3 15.4,4 14.4,4 L9.6,4 C8.6,4 8.2,3 7,3 Z"/>
+  <rect x="30" y="68" width="36" height="18" rx="3.6" fill="none" stroke="#F2F5F8" stroke-width="1.8"/>
+  <rect x="67.8" y="73.4" width="3.06" height="7.2" rx="1.08" fill="#F2F5F8"/>
+  <rect x="33.42" y="71.42" width="23.91" height="11.16" rx="1.26" fill="#7FD13B"/>
+</svg>
