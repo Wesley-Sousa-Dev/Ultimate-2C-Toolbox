@@ -133,9 +133,10 @@ In exclusive fullscreen games the notification may not appear. Use borderless wi
 In the tray menu, open **Customize interface**. Everything you change shows up right away, and nothing is saved until you click **Save and use**.
 
 - **Colors:** any color, by code, on the color square or with an eyedropper that picks it from anything on the screen. Each situation has its own: connected, charging, fully charged, low battery and so on.
-- **Three images:** background, middle and front, each with its own transparency, frosted effect, vividness, size and position. Use PNG with a transparent background in the ones on top.
+- **Three images:** background, middle and front, each with its own transparency, frosted effect, vividness, size and position. Use PNG with a transparent background in the ones on top. **Animated GIF, WebP and SVG** work too.
 - **One look or many:** use the same look for every notification or give some of them their own.
-- **App:** the window that sets up L4 and R4 and the tray menu also follow the theme.
+- **App:** the window that sets up L4 and R4 has its own colors, images, transparency and corners, and the tray menu has its own colors.
+- **Test on screen:** keeps the notification you are editing on screen until you click **Remove from screen**.
 
 The app comes with four themes: Steam, Ocean, Red Night and Hot Pink. Changing one of them creates a copy, so the original is always there.
 
@@ -147,6 +148,12 @@ assets/        the images
 ```
 
 Your themes are in `%LOCALAPPDATA%\Ultimate2CBattery\themes`, in that same format, and uninstalling the app does not delete them. Only share images that you have the right to share.
+
+Images and themes made by other people are treated with care:
+
+- the type is recognized by the content of the file, and there are limits of size, frames and memory;
+- an SVG can carry programs and access the internet, so it is never stored. It is cleaned, drawn in an isolated browser with programs and network turned off, and only the resulting images go into the theme. Animations made with scripts do not move;
+- nothing in a theme can run, and no file is written outside its folder.
 
 ## L4 and R4
 

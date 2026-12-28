@@ -133,9 +133,10 @@ Em jogos em tela cheia exclusiva o aviso pode não aparecer. Use o modo janela s
 No menu da bandeja, abra **Customizar interface**. Tudo o que você muda aparece na hora, e nada é salvo até você clicar em **Salvar e usar**.
 
 - **Cores:** qualquer cor, pelo código, no quadro de cores ou com um conta-gotas que pega a cor de qualquer coisa na tela. Cada situação tem a sua: conectado, carregando, carga completa, bateria baixa e assim por diante.
-- **Três imagens:** de fundo, intermediária e superior, cada uma com sua transparência, efeito fosco, vivacidade, tamanho e posição. Nas de cima, use PNG com fundo transparente.
+- **Três imagens:** de fundo, intermediária e superior, cada uma com sua transparência, efeito fosco, vivacidade, tamanho e posição. Nas de cima, use PNG com fundo transparente. **GIF, WebP e SVG animados** também funcionam.
 - **Um visual ou vários:** use o mesmo visual em todas as notificações ou dê um próprio a algumas delas.
-- **Programa:** a janela que configura o L4 e o R4 e o menu da bandeja também seguem o tema.
+- **Programa:** a janela que configura o L4 e o R4 tem cores, imagens, transparência e cantos próprios, e o menu da bandeja tem as cores dele.
+- **Testar na tela:** mantém na tela a notificação que você está editando até você clicar em **Remover da tela**.
 
 O programa vem com quatro temas: Steam, Oceano, Noite Vermelha e Rosa Choque. Mudar um deles cria uma cópia, então o original continua sempre lá.
 
@@ -147,6 +148,12 @@ assets/        as imagens
 ```
 
 Seus temas ficam em `%LOCALAPPDATA%\Ultimate2CBattery\themes`, nesse mesmo formato, e desinstalar o programa não os apaga. Só compartilhe imagens que você tem o direito de compartilhar.
+
+Imagens e temas feitos por outras pessoas são tratados com cuidado:
+
+- o tipo é reconhecido pelo conteúdo do arquivo, e há limites de tamanho, quadros e memória;
+- um SVG pode carregar programas e acessar a internet, então ele nunca é guardado. Ele é limpo, desenhado em um navegador isolado, com programas e rede desligados, e só as imagens prontas entram no tema. Animações feitas com script não se movem;
+- nada dentro de um tema pode ser executado, e nenhum arquivo é gravado fora da pasta dele.
 
 ## L4 e R4
 
