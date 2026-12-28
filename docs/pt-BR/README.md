@@ -53,7 +53,7 @@ A primeira ferramenta daqui é o **Ultimate 2C Battery**, descrito nesta página
 | A bateria chega a 10% e 5% | Vermelho |
 | O cabo USB é conectado | `Carregando` (pelo cabo não há uma porcentagem confiável) |
 | O controle desliga | `Desconectado`, com a última bateria lida |
-| O menu da Steam está aberto | A bateria fica na tela até você fechar o menu |
+| O menu da Steam está aberto em um jogo, na área de trabalho ou no Big Picture | A bateria fica na tela até você fechar o menu |
 
 Funciona em 2.4 GHz (com o patch) e em Bluetooth (sem nenhum patch, porque o Windows já sabe a bateria). O programa não injeta nada nos jogos nem na Steam, e não roda como administrador.
 

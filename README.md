@@ -53,7 +53,7 @@ The first tool here is **Ultimate 2C Battery**, described on this page. More too
 | The battery drops to 10% and 5% | Red |
 | The USB cable is plugged in | `Charging` (there is no reliable percentage over the cable) |
 | The controller turns off | `Disconnected`, with the last level read |
-| The Steam menu is open | The battery stays on screen until you close the menu |
+| The Steam menu is open in a game, on the desktop or in Big Picture | The battery stays on screen until you close the menu |
 
 It works over 2.4 GHz (with the patch) and over Bluetooth (without any patch, because Windows already knows the level). The app does not inject anything into games or into Steam, and does not run as administrator.
 
