@@ -1,6 +1,6 @@
 > **If you want to read this page in English, [click here](../../README.md).**
 
-# Ultimate 2C Battery
+# Ultimate 2C Toolbox
 
 [![Licença: MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-1477cc)](../../LICENSE)
 [![Plataforma: Windows 10 e 11](https://img.shields.io/badge/plataforma-Windows%2010%20%7C%2011-1b2838)](#requisitos)
@@ -10,6 +10,8 @@
 [![Projeto não oficial](https://img.shields.io/badge/projeto-n%C3%A3o%20oficial-b97a00)](#garantia-e-risco)
 
 Veja a bateria do seu controle **Ultimate 2C Wireless**, fabricado pela 8BitDo, no Windows, em avisos curtos que funcionam também durante o jogo. O controle não informa a bateria pelo dongle de 2.4 GHz; com o patch criado por [Ghermin](https://github.com/Ghermin/8bitdo-2c-battery-patch), ele passa a informar.
+
+A primeira ferramenta daqui é o **Ultimate 2C Battery**, descrito nesta página. Outras ferramentas para o controle podem vir depois, sem data prevista.
 
 [![Assista ao vídeo: como instalar o Ultimate 2C Battery](../media/preview.pt-BR.png)](../media/how-to-install.pt-BR.mp4)
 
@@ -98,8 +100,8 @@ Leva uns 5 minutos. **Não desconecte nada e não desligue o PC durante a grava�
 Para quem prefere que um agente de IA (Claude Code, Codex, Cursor e outros) confira tudo no computador antes de mexer no firmware.
 
 ```powershell
-git clone https://github.com/Wesley-Sousa-Dev/Ultimate-2C-Battery.git
-cd Ultimate-2C-Battery
+git clone https://github.com/Wesley-Sousa-Dev/Ultimate-2C-Toolbox.git
+cd Ultimate-2C-Toolbox
 ```
 
 Abra a pasta no seu agente e cole isto:

@@ -1,6 +1,6 @@
 > **Se quiser ver a versão em português do Brasil, [clique aqui](docs/pt-BR/README.md).**
 
-# Ultimate 2C Battery
+# Ultimate 2C Toolbox
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-1477cc)](LICENSE)
 [![Platform: Windows 10 and 11](https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-1b2838)](#requirements)
@@ -10,6 +10,8 @@
 [![Unofficial project](https://img.shields.io/badge/project-unofficial-b97a00)](#warranty-and-risk)
 
 See the battery level of your **Ultimate 2C Wireless** controller, made by 8BitDo, on Windows, in short notifications that also work while you play. The controller does not report its battery over the 2.4 GHz dongle; with the patch made by [Ghermin](https://github.com/Ghermin/8bitdo-2c-battery-patch), it does.
+
+The first tool here is **Ultimate 2C Battery**, described on this page. More tools for the controller may come later, with no planned date.
 
 [![Watch the video: how to install Ultimate 2C Battery](docs/media/preview.en.png)](docs/media/how-to-install.en.mp4)
 
@@ -98,8 +100,8 @@ It takes about 5 minutes. **Do not unplug anything and do not turn off the PC wh
 For those who prefer an AI agent (Claude Code, Codex, Cursor and others) to check everything on their machine before touching the firmware.
 
 ```powershell
-git clone https://github.com/Wesley-Sousa-Dev/Ultimate-2C-Battery.git
-cd Ultimate-2C-Battery
+git clone https://github.com/Wesley-Sousa-Dev/Ultimate-2C-Toolbox.git
+cd Ultimate-2C-Toolbox
 ```
 
 Open the folder in your agent and paste this:
