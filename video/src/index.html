@@ -1,0 +1,22 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Ultimate 2C Battery</title><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+/*FONTES*/
+*{box-sizing:border-box}body{margin:0;background:#0b1420;overflow:hidden;font-family:Figtree,"Segoe UI",sans-serif}
+#palco{position:absolute;left:0;top:0;width:1080px;height:1920px;overflow:hidden;transform-origin:0 0;background:#eef4fa}
+#claro,#escuro,#risco{position:absolute;inset:0}
+#claro{background:radial-gradient(900px 900px at 50% 62%,#fff 0,#f1f6fb 45%,#dde8f3 100%)}
+#escuro{background:radial-gradient(1000px 1000px at 50% 55%,#24649c 0,#123c66 46%,#0a1f38 100%)}
+#risco{height:16px;bottom:auto;background:#4db8ff}
+#ondas{position:absolute;inset:0}
+canvas{position:absolute;left:0;top:0;width:1080px;height:1920px}
+#chapa{position:absolute;left:72px;top:84px;height:96px;display:flex;align-items:center;gap:24px;color:#12304f}
+#chapa svg{width:96px;height:96px}#chapa b{font:700 34px/1.1 Montserrat;display:block}#chapa i{font:500 27px/1.2 Figtree;color:#55708c}
+.tt{position:absolute;left:72px;right:60px;top:214px;color:#0f2b49;visibility:hidden}.tt.e{color:#fff;top:150px}
+.tt .l{overflow:hidden;padding:0 0 12px;margin-bottom:-12px}.tt .l>span{display:block;font:700 74px/1.14 Montserrat;letter-spacing:-2px;white-space:nowrap}.tt.e .l>span{font-size:86px}
+.tt em{font-style:normal;color:#1477cc}.tt.e em{color:#7fd0ff}
+.tt p{margin:20px 0 0;font:500 37px/1.32 Figtree;color:#4b6580}.tt.e p{color:#cfe4f6;font-size:40px}
+.pil{position:absolute;left:0;top:0;padding:13px 28px 15px;border-radius:40px;background:#0f2b49;color:#fff;font:700 33px/1.1 Figtree;white-space:nowrap;visibility:hidden}
+.pil.gr{font-size:44px}.pil.br{background:#fff;color:#0f2b49}.pil.az{background:#1477cc}.pil.vd{background:#1c8a4b}
+.fim{position:absolute;left:72px;right:72px;color:#fff;font:600 39px/1.3 Figtree;display:flex;gap:26px;align-items:flex-start;visibility:hidden}.fim span{text-wrap:balance}.fim svg{flex:none;width:50px;height:50px}
+.nota{position:absolute;left:72px;right:60px;font:500 28px/1.5 Figtree;color:#a9c8e3;white-space:nowrap;opacity:0}
+</style></head><body><div id="palco"><div id="claro"></div><div id="escuro"></div><svg id="ondas" viewBox="0 0 1080 1920"></svg><div id="risco"></div><div id="tela"></div><div id="textos"></div></div><!--CONTROLES--><script type="module" src="cena.js"></script></body></html>

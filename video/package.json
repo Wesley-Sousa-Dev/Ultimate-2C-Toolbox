@@ -1,0 +1,26 @@
+{
+  "name": "how-to-install-video",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "frames": "node src/quadros.mjs",
+    "video": "node src/video.mjs",
+    "video:repo": "node src/leve.mjs",
+    "page": "node src/pagina.mjs",
+    "images": "node src/imagens.mjs",
+    "music": "node src/trilha.mjs"
+  },
+  "dependencies": {
+    "@fontsource/figtree": "^6.0.0",
+    "@fontsource/montserrat": "^6.0.1",
+    "esbuild": "^0.28.2",
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "ffmpeg-static": "^5.3.0"
+  },
+  "allowScripts": {
+    "esbuild@0.28.2": true,
+    "ffmpeg-static@5.3.0": true
+  }
+}
