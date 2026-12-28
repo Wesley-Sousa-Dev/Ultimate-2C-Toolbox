@@ -7,6 +7,7 @@ NotificationTests.Run();
 BatteryReadingTests.Run();
 MappingTests.Run();
 SteamMenuTests.Run();
+InstallationTests.Run();
 await FirmwareTests.Run();
 await PatchToolSourceTests.Run();
 LocalizationTests.Run();

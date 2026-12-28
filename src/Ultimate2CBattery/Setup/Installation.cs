@@ -43,7 +43,7 @@ public static class Installation
     {
         CloseApp();
         Directory.CreateDirectory(Folder);
-        using (var from = File.OpenRead(Environment.ProcessPath!)) using (var to = File.Create(Exe)) from.CopyTo(to);
+        FileSwap.Replace(Environment.ProcessPath!, Exe, TimeSpan.FromSeconds(15));
         using (var k = Registry.CurrentUser.CreateSubKey(UninstallKey))
         {
             k.SetValue("DisplayName", "Ultimate 2C Battery");
