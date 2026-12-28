@@ -149,11 +149,16 @@ assets/        as imagens
 
 Seus temas ficam em `%LOCALAPPDATA%\Ultimate2CBattery\themes`, nesse mesmo formato, e desinstalar o programa não os apaga. Só compartilhe imagens que você tem o direito de compartilhar.
 
-Imagens e temas feitos por outras pessoas são tratados com cuidado:
+> [!WARNING]
+> **Cuidado com temas baixados da internet.** Só use temas de pessoas e sites em que você confia. Um tema é sempre um `.zip` que você abre no programa, em **Importar**. Se vier como programa (`.exe`, `.msi`, `.bat`) ou pedir para instalar algo, não abra. Se o programa recusar um tema, não descompacte para tentar de outro jeito.
 
-- o tipo é reconhecido pelo conteúdo do arquivo, e há limites de tamanho, quadros e memória;
-- um SVG pode carregar programas e acessar a internet, então ele nunca é guardado. Ele é limpo, desenhado em um navegador isolado, com programas e rede desligados, e só as imagens prontas entram no tema. Animações feitas com script não se movem;
-- nada dentro de um tema pode ser executado, e nenhum arquivo é gravado fora da pasta dele.
+O programa verifica todo tema antes de importar e mostra o que encontrou:
+
+- **Zip bombs:** arquivos que descompactam muito mais do que um tema precisa são recusados, pelo que é lido de verdade e não pelo tamanho que eles declaram. Também há limites de arquivos, pixels, quadros e memória.
+- **Programas:** um tema só tem o `theme.json` e imagens. Se houver qualquer outra coisa dentro, uma senha ou um caminho que sai da pasta, o tema inteiro é recusado. O tipo de uma imagem vem do conteúdo dela, não do nome.
+- **SVG:** pode carregar programas e acessar a internet, então um tema com um SVG dentro é recusado. Quando você adiciona o seu próprio SVG, ele é limpo, desenhado em um navegador isolado, com programas e rede desligados, e só as imagens prontas entram no tema. O programa avisa se precisou remover algo. Animações feitas com script não se movem.
+
+Essas verificações diminuem o risco, mas nenhuma substitui o cuidado com a origem do arquivo.
 
 ## L4 e R4
 

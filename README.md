@@ -149,11 +149,16 @@ assets/        the images
 
 Your themes are in `%LOCALAPPDATA%\Ultimate2CBattery\themes`, in that same format, and uninstalling the app does not delete them. Only share images that you have the right to share.
 
-Images and themes made by other people are treated with care:
+> [!WARNING]
+> **Be careful with themes from the internet.** Only use themes from people and sites you trust. A theme is always a `.zip` that you open in the app, with **Import**. If it comes as a program (`.exe`, `.msi`, `.bat`) or asks you to install something, do not open it. If the app refuses a theme, do not unpack it to try another way.
 
-- the type is recognized by the content of the file, and there are limits of size, frames and memory;
-- an SVG can carry programs and access the internet, so it is never stored. It is cleaned, drawn in an isolated browser with programs and network turned off, and only the resulting images go into the theme. Animations made with scripts do not move;
-- nothing in a theme can run, and no file is written outside its folder.
+The app checks every theme before importing it, and shows what it found:
+
+- **Zip bombs:** files that unpack to far more than a theme needs are refused, by what is really read and not by the size they declare. There are also limits of files, pixels, frames and memory.
+- **Programs:** a theme only has `theme.json` and images. If there is anything else inside, a password or a path that leaves the folder, the whole theme is refused. The type of an image comes from its content, not from its name.
+- **SVG:** it can carry programs and access the internet, so a theme with an SVG inside is refused. When you add your own SVG, it is cleaned, drawn in an isolated browser with programs and network turned off, and only the resulting images go into the theme. The app tells you if it had to remove something. Animations made with scripts do not move.
+
+These checks lower the risk, but no check replaces being careful about where a file comes from.
 
 ## L4 and R4
 
