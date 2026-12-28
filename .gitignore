@@ -1,0 +1,33 @@
+# Private: firmware backups, device logs and identifiers. Never commit these.
+backups/
+SHA256SUMS
+*.bin
+*.dat
+*.log
+/patch/
+
+# Personal notes
+/INSTRUÇÕES.md
+/RELATORIO.md
+
+# Builds and releases (attach them to a GitHub release instead)
+/artifacts/
+/dist/
+/distribuir/
+bin/
+obj/
+
+# Video
+/video/saida/
+/video/src/previa*.html
+node_modules/
+
+# Python, editors and system
+__pycache__/
+.vs/
+.vscode/
+.idea/
+.claude/
+*.user
+Thumbs.db
+Desktop.ini
