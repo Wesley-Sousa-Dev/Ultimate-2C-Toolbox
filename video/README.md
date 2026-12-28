@@ -37,6 +37,7 @@ The pages also accept `?lang=en`, `?lang=pt` and `?t=<seconds>` in the address.
 | Any text, in both languages | `src/textos.js` |
 | Timing and movement | `src/cena.js` |
 | Installer screens, notifications, tray menu, game | `src/telas.js` |
+| Themes chapter: looks, layers, color picker, import window | `src/temas.js` |
 | Controller, dongle, laptop, monitor | `src/objetos.js`. The controller color is in `controle(cor)`. |
 | Controller body shape | `src/modelo.py`, which writes `assets/corpo.js` |
 | Music and sound effects | `src/trilha.py`. The effect times are typed by hand to match `src/cena.js`. |

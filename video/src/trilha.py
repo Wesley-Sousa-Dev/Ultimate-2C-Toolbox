@@ -4,7 +4,7 @@ Os tempos dos efeitos são os da cena (src/cena.js)."""
 import numpy as np, sys
 from scipy.signal import lfilter, butter, sosfilt, fftconvolve
 from scipy.io import wavfile
-SR=48000; DUR=128.0; N=int(SR*DUR); rng=np.random.default_rng(7)
+SR=48000; DUR=160.0; N=int(SR*DUR); rng=np.random.default_rng(7)
 hz=lambda m:440*2**((m-69)/12)
 def filt(x,f,k='low',o=2): return sosfilt(butter(o,f,k,fs=SR,output='sos'),x)
 bus={k:np.zeros((N,2)) for k in('viol','pad','baixo','bat','sfx')}
@@ -31,12 +31,12 @@ def encaixe(v=1): t=np.arange(int(.14*SR))/SR; return v*(np.sin(2*np.pi*130*t)*n
 def sopro(d=.9,v=1):
     n=int(d*SR); t=np.linspace(0,1,n); x=rng.normal(size=n); return v*(filt(x,500)*(1-t)+filt(x,[500,2200],'band')*np.sin(np.pi*t)+filt(x,[2200,7000],'band')*t*.5)*np.sin(np.pi*t**.8)**2*.5
 AC={'E':(40,[52,59,63,66,68,71]),'C#m':(37,[49,56,59,64,68,71]),'A':(33,[45,52,59,61,64,68]),'B':(35,[47,54,59,63,66,70]),'F#m':(30,[42,49,56,61,64,69]),'G#m':(32,[44,51,59,63,66,68])}
-PROG=('A B C#m '+'E C#m A B '*3+'E G#m A B C#m A F#m B '*2+'E B C#m A '*4+'F#m A E B '*3+'C#m A E B '*2).split()[:60]+['A','E','E','E']
-def I(t): return 0 if t<6 else .55 if t<18 else .8 if t<33.5 else .35 if t<38 else .85 if t<54 else .6 if t<64 else 1 if t<80 else .8 if t<95 else .95 if t<120.4 else 0
+PROG=('A B C#m '+'E C#m A B '*3+'E G#m A B C#m A F#m B '*2+'E B C#m A '*4+'F#m A E B '*3+'C#m A E B '*2+'E G#m A B C#m A F#m B '*2).split()[:76]+['A','E','E','E']
+def I(t): return 0 if t<6 else .55 if t<18 else .8 if t<33.5 else .35 if t<38 else .85 if t<54 else .6 if t<64 else 1 if t<80 else .8 if t<95 else .95 if t<121 else .8 if t<131 else 1 if t<142 else .7 if t<152.4 else 0
 DED=[[0,3,2,4,3,5,4,2],[0,4,3,5,2,4,3,4],[0,2,4,3,5,4,2,3]]
 for b,c in enumerate(PROG):
     t0=b*2.; r,v=AC[c]; i0=int(t0*SR)
-    if t0>=121: continue
+    if t0>=153: continue
     x=pad([v[1],v[2],v[4],v[5]],2.6); bus['pad'][i0:i0+len(x)]+=x[:N-i0]*(.5 if t0<6 else .36)
     f=I(t0+.01)
     for i in range(8):
@@ -52,14 +52,14 @@ for b,c in enumerate(PROG):
         for i in(1,3): put('bat',t0+i*.5,palma(1),.3*f,.1)
         for i in range(8): put('bat',t0+i*.25+(.014 if i%2 else 0),ganza(1 if i%2 else .55),.28*f,.3)
     elif t0>=6: put('baixo',t0,baixo(r if r>=33 else r+12,1.7,.7),.34); [put('bat',t0+i*.5,ganza(.7),.22,.3) for i in range(4)]
-for t0 in(6,64,96): put('sfx',t0-.9,sopro(1.0),.2)
-for i,m in enumerate([40,52,59,64,68,71,76]): put('viol',121.6+i*.05,tec(m,5,.9),.3,-.3+.1*i)
-put('baixo',121.6,baixo(40,3,1),.45); x=pad([59,64,68,71,78],6.2); i0=int(121.5*SR); bus['pad'][i0:i0+len(x)]+=x[:N-i0]*.5; put('bat',121.6,bumbo(1),.6)
+for t0 in(6,64,96,122): put('sfx',t0-.9,sopro(1.0),.2)
+for i,m in enumerate([40,52,59,64,68,71,76]): put('viol',153.6+i*.05,tec(m,5,.9),.3,-.3+.1*i)
+put('baixo',153.6,baixo(40,3,1),.45); x=pad([59,64,68,71,78],6.2); i0=int(153.5*SR); bus['pad'][i0:i0+len(x)]+=x[:N-i0]*.5; put('bat',153.6,bumbo(1),.6)
 # efeitos
 S=lambda t,x,g=1,p=0: put('sfx',t,x,g,p)
 def aviso(t,ms=(76,83),g=.17):
     for i,m in enumerate(ms): S(t+.12*i,sino(m,1.3),g,.15)
-for t in(.15,5.35,17.65,20.35,25.1,26.0,53.7,63.6,86.8,94.5,98.55,102.4,109.1,112.5,120.35): S(t,sopro(.8),.15)
+for t in(.15,5.35,17.65,20.35,25.1,26.0,53.7,63.6,86.8,94.5,98.55,102.4,109.1,112.5,120.9,125.1,131.0,137.7,142.2,145.8,152.35): S(t,sopro(.8),.15)
 S(2.1,pop(300),.25); aviso(2.75); S(8.95,encaixe(),.6,.3); S(9.1,sino(80),.08,.3); S(12.2,encaixe(.8),.45,.3); S(13.95,encaixe(),.6); S(14.1,sino(76),.09); aviso(15.2,(71,76,80),.12)
 S(19.92,clique(),.5); S(20.2,clique(),.5)
 for t in(23,25,29.1,33.1,41,47,53.2,89.4,91.6,94.2,100,101.2,102.4): S(t,clique(),.5)
@@ -77,10 +77,16 @@ S(113.45,clique(.8),.4,-.4); S(114.05,clique(1.1),.55)
 for i in range(9): S(114.72+i*.2,pop(560,.8),.12,.35)
 S(117.25,clique(.8),.4,-.4); S(117.55,clique(1.1),.55); S(118.05,clique(1.1),.55)
 for i in range(9): S(118.72+i*.2,pop(640,.8),.12,.35)
-for i in range(4): S(122.45+i*.75,sino([80,83,88,87][i]),.09)
+for i in range(4): S(154.45+i*.75,sino([80,83,88,87][i]),.09)
+for i in range(4): S(121.5+i*.22,pop(420+i*90),.16,-.3+.2*i)
+S(126.75,clique(.8),.45); S(128,clique(.8),.45); S(129,clique(),.5); S(129.75,clique(),.5); aviso(129.8,(80,85),.12)
+for i in range(3): S(131.35+i*.5,encaixe(.6),.35,-.3+.3*i)
+S(135.9,encaixe(),.5); aviso(136,(76,80,83,88),.14); aviso(138.9); aviso(140.1,(71,76,83),.14); aviso(141.2,(73,68),.18)
+for i in range(3): S(143.55+i*.22,pop(600+i*90),.18)
+S(143.95,encaixe(),.45); S(148.4,encaixe(),.6,.3); aviso(148.45,(64,58),.2); S(151.1,clique(),.5); aviso(151.2,(76,83),.13)
 # mixagem
 env=np.ones(N)
-for b in range(61):
+for b in range(77):
     if I(b*2+.01)>=.5:
         for i in range(4):
             i0=int((b*2+i*.5)*SR); n=min(int(.28*SR),N-i0); env[i0:i0+n]=np.minimum(env[i0:i0+n],.55+.45*np.linspace(0,1,n)**.7)
@@ -94,4 +100,4 @@ mix=np.stack([filt(mix[:,c],32,'high') for c in(0,1)],1); n=int(2*SR); mix[-n:]*
 mix=mix/np.percentile(np.abs(mix),99.9)*.8; mix=np.tanh(mix*1.05)/1.05
 wavfile.write(sys.argv[1],SR,(np.clip(mix,-1,1)*32767*.94).astype(np.int16))
 for k,x in bus.items(): print(k,'rms %.3f pico %.2f'%(np.sqrt((x**2).mean()),np.abs(x).max()))
-for a in range(0,128,16): print(a,'s rms %.3f'%np.sqrt((mix[a*SR:(a+16)*SR]**2).mean()),end='; ')
+for a in range(0,160,16): print(a,'s rms %.3f'%np.sqrt((mix[a*SR:(a+16)*SR]**2).mean()),end='; ')

@@ -5,8 +5,8 @@ const CREDITO = 'Ghermin · github.com/Ghermin/8bitdo-2c-battery-patch';
 
 const pt = {
   tag: 'pt-BR',
-  capitulos: ['Conectar', 'Abrir', 'Instalar', 'Usar sem fio', 'Avisos de bateria', 'Configurar'],
-  etapa: n => `Etapa ${n} de 6`,
+  capitulos: ['Conectar', 'Abrir', 'Instalar', 'Usar sem fio', 'Avisos de bateria', 'Configurar', 'Deixar com a sua cara'],
+  etapa: n => `Etapa ${n} de 7`,
   /* frase grande (uma linha por item) e linha de apoio */
   frases: {
     abertura: [['A bateria do seu', 'controle, <em>na tela</em>'], 'Para o controle Ultimate 2C Wireless, no Windows'],
@@ -34,7 +34,7 @@ const pt = {
     saiu: [['Desligou? Mostra', 'a <em>última leitura</em>'], ''],
     steam: [['Abra o <em>menu da</em>', '<em>Steam</em> e confira'], 'Fica na tela enquanto o menu estiver aberto'],
     icone: [['Tudo fica no <em>ícone</em>', 'perto do relógio'], 'Clique nele com o botão direito'],
-    posicao: [['Teste o aviso e', 'mude a <em>posição</em>'], 'É também onde você configura o L4 e o R4'],
+    posicao: [['Teste o aviso e', 'configure os <em>botões</em>'], 'L4 e R4 são os botões extras do controle'],
     l4r4: [['<em>L4 e R4</em> ficam', 'ao lado do L1 e R1'], 'Eles podem copiar outros botões'],
     escolher: [['Escolha o que', 'o <em>L4</em> vai fazer'], 'Exemplo: copiar o B'],
     segurar: [['Segure <em>L4 e B</em>', 'ao mesmo tempo'], 'A gravação é feita no próprio controle'],
@@ -42,6 +42,12 @@ const pt = {
     testar: [['Aperte <em>+ e −</em>', 'para testar'], 'Ele só confirma se o botão chegar ao PC'],
     turbo: [['Turbo: segure L4 e', `aperte a <em style="${AM}">estrela</em>`], 'Repete enquanto você segura o L4'],
     turboAuto: [[`Estrela <em style="${AM}">2 vezes</em>:`, 'repete sozinho'], 'O turbo se perde ao desligar o controle'],
+    temas: [['Agora, deixe', 'com a <em>sua cara</em>'], 'No ícone, abra Customizar interface'],
+    cores: [['Escolha a <em>cor</em>', 'que quiser'], 'O conta-gotas pega uma cor da tela'],
+    camadas: [['<em>Três imagens</em>, uma', 'sobre a outra'], 'Podem ser animadas: GIF, WebP ou SVG'],
+    testeTela: [['Teste <em>na tela</em>,', 'até dentro do jogo'], 'Cada aviso pode ter um visual só dele'],
+    compartilhar: [['<em>Compartilhe</em>', 'com os amigos'], 'O tema vira um arquivo .zip'],
+    cuidado: [[`<em style="${VM}">Cuidado</em> com temas`, 'da internet'], 'Só use os de quem você confia'],
     fim: [['Pronto', 'para <em>jogar</em>'], ''],
   },
   fim: ['Funciona em 2.4 GHz e em Bluetooth', 'Abre sozinho com o Windows', 'Quer desfazer? Abra o instalador e escolha Restaurar firmware original', 'Atualizar pelo programa da 8BitDo remove o patch'],
@@ -54,7 +60,7 @@ const pt = {
   /* Windows */
   smart: { titulo: 'O Windows protegeu o computador', texto: 'O Microsoft Defender SmartScreen impediu a inicialização de um aplicativo não reconhecido.', mais: 'Mais informações', app: 'Aplicativo:  Ultimate2CBattery-Setup.exe', editor: 'Editor:  Desconhecido', executar: 'Executar assim mesmo', nao: 'Não executar' },
   hora: '20:45', data: '01/01/2027',
-  menu: ['2.4 GHz · 82%', 'Ver bateria', 'Testar aviso', 'Configurar L4 e R4…', 'Ajustar posição', 'Mostrar no menu da Steam', 'Iniciar com o Windows', 'Sair'],
+  menu: ['2.4 GHz · 82%', 'Ver bateria', 'Testar aviso', 'Configurar L4 e R4…', 'Customizar interface…', 'Mostrar no menu da Steam', 'Iniciar com o Windows', 'Sair'],
   jogo: { volta: 'VOLTA 2/3', steam: 'Menu da Steam', itens: ['Continuar o jogo', 'Biblioteca', 'Amigos', 'Configurações'] },
   /* instalador */
   inst: {
@@ -69,15 +75,17 @@ const pt = {
   },
   /* janela do L4 e R4 */
   l4: { janela: 'Ultimate 2C · L4 e R4', qual: 'Qual botão configurar?', oQue: 'L4: o que ele deve fazer?', opcoes: ['Um botão', 'Conjunto de botões (ex.: A + B)', 'Turbo: repete enquanto você segura', 'Turbo automático: repete sozinho'], escolha: 'Escolha o botão', teste: 'Teste', segure: 'Segure L4 e não solte', solte: 'Agora solte', recebido: 'Recebido: B', confirmado: 'Confirmado', igual: 'O L4 agora faz o mesmo que o B.' },
-  imagem: { legenda: 'Veja como instalar (2 min)' },
+  temas: { gotas: 'Conta-gotas', camadas: ['Fundo', 'Meio', 'Frente'], exportar: 'Exportar…', tema: 'meu-tema.zip', sim: '✓  Tema é .zip', nao: '✕  Programa? Não abra',
+    importar: { nome: 'Oceano', confere: 'Verificado: 3 imagens. Nenhum programa foi encontrado.', titulo: 'Cuidado com temas baixados da internet', dicas: ['Só use temas de pessoas e sites em que você confia.', 'Um tema é sempre um .zip que você abre aqui. Se vier como programa ou pedir para instalar algo, não abra.'], ok: 'Importar', nao: 'Cancelar' } },
+  imagem: { legenda: 'Veja como instalar e usar (2 min 40 s)' },
   /* página interativa */
   pagina: { titulo: 'Como instalar o Ultimate 2C Battery', pausar: 'Pausar', reproduzir: 'Reproduzir', rever: 'Rever', cheia: 'Tela cheia', posicao: 'Posição na animação', segundos: 'segundos', inicio: 'Início', fim: 'Fim', erro: 'Este navegador não conseguiu abrir a animação em 3D.<br>Assista ao vídeo: o conteúdo é o mesmo.' },
 };
 
 const en = {
   tag: 'en',
-  capitulos: ['Connect', 'Open', 'Install', 'Go wireless', 'Battery notifications', 'Set up'],
-  etapa: n => `Step ${n} of 6`,
+  capitulos: ['Connect', 'Open', 'Install', 'Go wireless', 'Battery notifications', 'Set up', 'Make it yours'],
+  etapa: n => `Step ${n} of 7`,
   frases: {
     abertura: [['Your controller’s', 'battery, <em>on screen</em>'], 'For the Ultimate 2C Wireless controller, on Windows'],
     dongle: [['Plug the <em>dongle</em>', 'into your PC'], 'It’s the USB adapter that came with the controller'],
@@ -104,7 +112,7 @@ const en = {
     saiu: [['Turned off? It shows', 'the <em>last reading</em>'], ''],
     steam: [['Open the <em>Steam</em>', '<em>menu</em> to check'], 'It stays on screen while the menu is open'],
     icone: [['It’s all in the <em>icon</em>', 'next to the clock'], 'Right-click it'],
-    posicao: [['Test it and change', 'its <em>position</em>'], 'This is also where you set up L4 and R4'],
+    posicao: [['Test it and set up', 'the <em>buttons</em>'], 'L4 and R4 are the extra buttons on the controller'],
     l4r4: [['<em>L4 and R4</em> are', 'next to L1 and R1'], 'They can copy other buttons'],
     escolher: [['Choose what', '<em>L4</em> will do'], 'Example: copy B'],
     segurar: [['Hold <em>L4 and B</em>', 'at the same time'], 'It’s saved in the controller itself'],
@@ -112,6 +120,12 @@ const en = {
     testar: [['Press <em>+ and −</em>', 'to test'], 'It only confirms if the button reaches the PC'],
     turbo: [['Turbo: hold L4 and', `press the <em style="${AM}">star</em>`], 'Repeats while you hold L4'],
     turboAuto: [[`Star <em style="${AM}">twice</em>:`, 'repeats on its own'], 'Turbo is lost when the controller turns off'],
+    temas: [['Now make it', 'look like <em>you</em>'], 'In the icon menu, open Customize interface'],
+    cores: [['Pick any <em>color</em>', 'you like'], 'The eyedropper picks one from your screen'],
+    camadas: [['<em>Three images</em>, one', 'over the other'], 'They can move: GIF, WebP or SVG'],
+    testeTela: [['Test it <em>on screen</em>,', 'even in a game'], 'Each notification can have its own look'],
+    compartilhar: [['<em>Share it</em>', 'with friends'], 'The theme becomes one .zip file'],
+    cuidado: [[`<em style="${VM}">Be careful</em> with`, 'themes from the web'], 'Only use ones from people you trust'],
     fim: [['Ready', 'to <em>play</em>'], ''],
   },
   fim: ['Works over 2.4 GHz and Bluetooth', 'Starts with Windows', 'Want to undo it? Open the installer and choose Restore original firmware', '8BitDo’s updater removes the patch'],
@@ -121,7 +135,7 @@ const en = {
   avisos: { ligou: ['Connected · 82%', 575], ligou91: ['Connected · 91%', 575], b50: ['Battery 50%', 500], b25: ['Battery 25%', 500], b10: ['Battery 10%', 500], carga: ['Charging', 455], saiu: ['Disconnected · 64%', 635], menu: ['Battery 82%', 500] },
   smart: { titulo: 'Windows protected your PC', texto: 'Microsoft Defender SmartScreen prevented an unrecognized app from starting.', mais: 'More info', app: 'App:  Ultimate2CBattery-Setup.exe', editor: 'Publisher:  Unknown publisher', executar: 'Run anyway', nao: 'Don’t run' },
   hora: '8:45 PM', data: '1/1/2027',
-  menu: ['2.4 GHz · 82%', 'Show battery', 'Test notification', 'Set up L4 and R4…', 'Adjust position', 'Show in the Steam menu', 'Start with Windows', 'Exit'],
+  menu: ['2.4 GHz · 82%', 'Show battery', 'Test notification', 'Set up L4 and R4…', 'Customize interface…', 'Show in the Steam menu', 'Start with Windows', 'Exit'],
   jogo: { volta: 'LAP 2/3', steam: 'Steam menu', itens: ['Resume game', 'Library', 'Friends', 'Settings'] },
   inst: {
     janela: 'Ultimate 2C Battery · Setup', avancar: 'Next', voltar: 'Back', cancelar: 'Cancel', concluir: 'Finish', naoTire: 'Do not unplug the cable or the dongle.', feito: 'Backup done and check passed.', gravando: 'Writing and verifying…',
@@ -134,7 +148,9 @@ const en = {
     pronto: ['Done', 'All set!'], instalado: 'App installed. It starts with Windows.', ambos: 'Controller and dongle have the battery patch.', agora: 'Now unplug the cable, check that the switch on the back of the controller is set to 2.4G, and press Home.',
   },
   l4: { janela: 'Ultimate 2C · L4 and R4', qual: 'Which button do you want to set up?', oQue: 'L4: what should it do?', opcoes: ['One button', 'Button combo (e.g. A + B)', 'Turbo: repeats while you hold it', 'Auto turbo: repeats on its own'], escolha: 'Choose the button', teste: 'Test', segure: 'Hold L4 and don’t let go', solte: 'Now let go', recebido: 'Received: B', confirmado: 'Confirmed', igual: 'L4 now does the same as B.' },
-  imagem: { legenda: 'Watch how to install (2 min)' },
+  temas: { gotas: 'Eyedropper', camadas: ['Background', 'Middle', 'Front'], exportar: 'Export…', tema: 'my-theme.zip', sim: '✓  A theme is a .zip', nao: '✕  A program? Don’t open it',
+    importar: { nome: 'Ocean', confere: 'Checked: 3 images. No programs were found.', titulo: 'Be careful with themes from the internet', dicas: ['Only use themes from people and sites you trust.', 'A theme is always a .zip that you open here. If it comes as a program or asks you to install something, do not open it.'], ok: 'Import', nao: 'Cancel' } },
+  imagem: { legenda: 'Watch how to install and use it (2 min 40 s)' },
   pagina: { titulo: 'How to install Ultimate 2C Battery', pausar: 'Pause', reproduzir: 'Play', rever: 'Replay', cheia: 'Full screen', posicao: 'Position in the animation', segundos: 'seconds', inicio: 'Start', fim: 'End', erro: 'This browser could not open the 3D animation.<br>Watch the video instead: it shows the same thing.' },
 };
 

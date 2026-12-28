@@ -9,7 +9,7 @@ const barra = p => `<div id="barra"><div><button id="play">${p.pausar}</button><
 const ctl = p => `
 const PG=${JSON.stringify(p)};
 window.aoCarregar=()=>{clearTimeout(window.vigia);const $=s=>document.querySelector(s),P=$('#palco'),B=$('#barra'),L=$('#linha');let t=+(new URLSearchParams(location.search).get('t')??0),anda=!matchMedia('(prefers-reduced-motion:reduce)').matches&&!/[?&]t=/.test(location.search),ult=0;L.max=DUR;
-const caps=[[0,PG.inicio],...CAPITULOS.map(c=>[c[0]+.4,c[2]+'. '+c[3]]),[121.4,PG.fim]];$('#caps').innerHTML=caps.map((c,i)=>'<button data-i="'+i+'">'+c[1]+'</button>').join('');
+const caps=[[0,PG.inicio],...CAPITULOS.map(c=>[c[0]+.4,c[2]+'. '+c[3]]),[153.4,PG.fim]];$('#caps').innerHTML=caps.map((c,i)=>'<button data-i="'+i+'">'+c[1]+'</button>').join('');
 const ajusta=()=>{const h=innerHeight-B.offsetHeight,k=Math.min(innerWidth/1080,h/1920);P.style.transform='translateX(-50%) scale('+k+')';P.style.transformOrigin='50% 0';P.style.top=Math.max(0,(h-1920*k)/2)+'px'};addEventListener('resize',ajusta);ajusta();
 const pinta=()=>{desenha(t);L.value=t;L.setAttribute('aria-valuetext',Math.floor(t)+' '+PG.segundos);$('#play').textContent=anda?PG.pausar:t>=DUR-.1?PG.rever:PG.reproduzir;let a=0;caps.forEach((c,i)=>{if(t>=c[0]-.41)a=i});[...$('#caps').children].forEach((b,i)=>b.setAttribute('aria-current',i===a))};
 const roda=n=>{if(anda){t+=Math.min(.1,(n-ult)/1000);if(t>=DUR-.05){t=DUR-.05;anda=false}pinta()}ult=n;requestAnimationFrame(roda)};

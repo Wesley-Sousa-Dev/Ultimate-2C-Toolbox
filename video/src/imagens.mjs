@@ -1,7 +1,7 @@
 // Gera ../docs/media/preview.<idioma>.png e notifications.<idioma>.png, as imagens do README.
 import { abre } from './navegador.mjs'; import { linguas, monta, fontes, achaFfmpeg, roda, mb, TEMP, MIDIA } from './ferramentas.mjs'; import { TEXTOS } from './textos.js';
 import fs from 'node:fs'; import { pathToFileURL } from 'node:url'; import { buildSync } from 'esbuild';
-const QUADROS = [4, 16.5, 32.5, 71], FF = achaFfmpeg(), url = f => pathToFileURL(`${TEMP}/${f}`).href; monta();
+const QUADROS = [4, 32.5, 71, 123.4], FF = achaFfmpeg(), url = f => pathToFileURL(`${TEMP}/${f}`).href; monta();
 buildSync({ entryPoints: ['src/imagens.js'], bundle: true, format: 'esm', outfile: TEMP + '/imagens.js', logLevel: 'warning' });
 fs.writeFileSync(TEMP + '/imagens.html', `<!DOCTYPE html><html lang="en"><meta charset="utf-8"><style>${fontes()}
 body{margin:0}section{position:relative;width:1600px;box-sizing:border-box;background:radial-gradient(900px 620px at 50% 45%,#1f5a8f 0,#113658 50%,#0a1f38 100%)}

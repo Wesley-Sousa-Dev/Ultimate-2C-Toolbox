@@ -2,7 +2,7 @@
 import { spawn, spawnSync } from 'node:child_process'; import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
 import { buildSync } from 'esbuild'; import { TEXTOS } from './textos.js';
 process.chdir(path.join(path.dirname(fileURLToPath(import.meta.url)), '..')); // sempre a pasta video/
-export const DUR = 128, QPS = 30, TEMP = 'temp', SAIDA = 'saida', MIDIA = '../docs/media';
+export const DUR = 160, QPS = 30, TEMP = 'temp', SAIDA = 'saida', MIDIA = '../docs/media';
 for (const p of [TEMP, SAIDA, MIDIA]) fs.mkdirSync(p, { recursive: true });
 
 /** Argumentos sem as opções, e os idiomas pedidos: --lang=en, --lang=pt ou, sem nada, os dois. */

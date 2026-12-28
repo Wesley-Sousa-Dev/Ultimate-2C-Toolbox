@@ -2,9 +2,10 @@
 import * as THREE from 'three';
 import * as O from './objetos.js';
 import { K, AVISOS, aviso, larguraAviso, janela, telaAzul, area, bandeja, jogo, iconeApp } from './telas.js';
+import { TEMAS, avisoTema, mar, ondas as marola, peixes, peixao, hsv, temaDaCor, FOTO, seletor, ficheiro, importar } from './temas.js';
 import { T } from './textos.js';
-export const DUR = 128;
-const $ = s => document.querySelector(s), cl = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), PI = Math.PI;
+export const DUR = 160, FI = 32; // FI: o final começa em 121 + FI
+const $ = s => document.querySelector(s), cl = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), PI = Math.PI, S = Math.sin;
 const suave = x => { x = cl(x); return x * x * x * (x * (6 * x - 15) + 10); }, sai = x => 1 - (1 - cl(x)) ** 4, entra = x => cl(x) ** 3, mola = x => { x = cl(x); return x === 0 ? 0 : x === 1 ? 1 : 1 + 2.2 * (x - 1) ** 3 + 1.2 * (x - 1) ** 2; };
 const r = (t, a, d = .5, e = suave) => e((t - a) / d), entre = (t, a, b, d = .35) => Math.min(r(t, a, d), 1 - r(t, b - d, d));
 /** pose: começa em base; cada passo [início, duração, destino, curva] leva os campos citados ao destino */
@@ -42,8 +43,43 @@ const PZ = 7.7, PX = 2.7, PE = .56; pad2.scale.setScalar(PE); pad2.rotation.x = 
 for (const [w, h, x, z, f] of [[8, 5.6, 0, .1], [7.2, 5.2, PX, PZ, 1]]) { const s = f ? O.sombra(12 * PE, 7 * PE, 1, .5, x => { x.scale(PE, PE); O.contornoControle(x); }) : O.sombra(w, h, .3, .5); s.rotation.x = -PI / 2; s.position.set(x, .01, z); s.material.opacity = .5; mesa.add(s); s.userData.f = f; if (f) mesa.userData.sp = s; }
 const fio2 = O.cabo([[4.75, .22, .55], [6, .3, .6], [7, .4, 1.5], [6.6, .4, 2.9], [4.4, .3, 3.05], [3, .7, 3.6], [PX, 1.42, USBz - .95]], .1), pA = O.plugue(false), pC = O.plugue(); pA.rotation.y = -PI / 2; pA.scale.setScalar(.85); pC.scale.setScalar(.62); mesa.add(fio2, pA, pC);
 
+/* temas: um aviso de cada, as três camadas soltas, seletor de cores, foto, arquivos e janela de importar */
+const LA = larguraAviso('ligou') / 100 * 1.6, tm = {}; for (const id of ['steam', 'oceano', 'noite', 'rosa', 'meu']) tm[id] = placa(LA, 1.6, { r: (TEMAS[id]?.r ?? 14) / 100 * 1.6, esp: .26, cor: TEMAS[id]?.b ?? '#24384c', brilho: .6 });
+const jCor = placa(9.7, 6.6), foto = placa(4.4, 2.5, { r: .16, cor: '#ffffff', brilho: .5 }), zip = placa(3.6, 4.4, { r: .3, esp: .4, cor: '#c98d1f' }), exe = placa(3.6, 4.4, { r: .3, esp: .4, cor: '#2a323c' }), jImp = placa(9.7, 6.7);
+const camadas = new THREE.Group(); cena.add(camadas); const CW = 8.8, CH = 2.2, folhas = [mar, marola, peixes].map((f, i) => { const c = O.tela2d(1320, 330), x = c.getContext('2d'), tx = O.textura(c), m = new THREE.Mesh(new THREE.PlaneGeometry(CW, CH), new THREE.MeshBasicMaterial({ map: tx, transparent: true, depthWrite: false, toneMapped: false })); m.renderOrder = i; camadas.add(m); return { m, pinta(t, vidro) { x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, 1320, 330); x.save(); x.beginPath(); x.roundRect(4, 4, 1312, 322, 26); x.clip(); if (i) { x.fillStyle = `rgba(14,86,124,${.62 * vidro})`; x.fillRect(0, 0, 1320, 330); } f(x, 1320, 330, t); x.restore(); x.beginPath(); x.roundRect(4, 4, 1312, 322, 26); x.strokeStyle = i ? 'rgba(40,140,190,.9)' : 'rgba(255,255,255,.7)'; x.lineWidth = 6; x.stroke(); tx.needsUpdate = true; } }; });
+const pintaTema = (no, tema, id, t) => no.obj.userData.pinta(id + t, (x, w, h) => avisoTema(x, w, h, tema, id, t));
+
+function temas(t, rot, bal) {
+  if (t < 126) ['steam', 'oceano', 'noite', 'rosa'].forEach((id, i) => { const a = 121 + i * .22, l = i % 2 ? 1 : -1, p = pose(t, { x: 540 + l * 1300, y: 690 + i * 285, ry: l * 2.6, rx: .2, e: 1.02 }, [[a, 1.2, { x: 540, ry: l * -.16, rx: .06 }, sai], [a + 1.2, 3.2, { ry: l * .12 }], [125 + i * .07, .7, id === 'steam' ? { y: 640, ry: 0, e: 1 } : { x: 540 - l * 1300, ry: l * 1.6 }, entra]]); p.y += S(t * 1.6 + i) * 9; if (id === 'steam' && t > 125.7) return; tm[id].poe(p); pintaTema(tm[id], id, 'ligou', id === 'oceano' ? t : 0); });
+  if (t > 125.6 && t < 131.6) { // cor: arrasta no quadro, muda o matiz e depois pega o laranja do peixe
+    const pega = t > 129.75, c = pega ? FOTO : [204 + 126 * r(t, 127.9, .8), .57 + .36 * r(t, 126.9, .7), .96 + .04 * r(t, 126.9, .7)], some = [130.95, .6];
+    tm.meu.poe(pose(t, { x: 540, y: 640, e: 1, ry: 0, z: .4 }, [[pega ? 129.75 : 999, .5, { ry: 0 }], [...some, { y: -400, rx: -1 }, entra]])); const m = temaDaCor(c[0], c[1]); m.c = [hsv(...c)]; pintaTema(tm.meu, m, 'ligou', m.c[0]);
+    jCor.poe(pose(t, { x: 1700, y: 1120, ry: 1.3, e: 1 }, [[125.7, .9, { x: 540, ry: 0 }, sai], [...some, { x: -800, ry: -1.3 }, entra]])); jCor.obj.userData.pinta('c' + c + (t > 129), (x, w, h) => seletor(x, w, h, c, t > 129)); const f = jCor.obj.userData.info;
+    foto.poe(pose(t, { x: 760, y: 2300, rz: .3, e: 1 }, [[128.3, .8, { y: 1640, rz: -.05 }, sai], [...some, { y: 2300 }, entra]])); foto.obj.userData.pinta('f', (x, w, h) => { x.fillStyle = '#fff'; x.fillRect(0, 0, w, h); x.save(); x.beginPath(); x.rect(12, 12, w - 24, h - 24); x.clip(); x.translate(12, 12); mar(x, w - 24, h - 24); marola(x, w - 24, h - 24); peixao(x, 200, 118, 88); x.restore(); });
+    const arr = t < 127.8 ? f.ponto : f.matiz; if (t < 128.8) { aponta(t, jCor, t < 126.7 ? [700, 560] : arr, t < 126.8 ? [[126.75, f.ponto]] : [], r(t, 126.2, .3)); if (t > 127.6 && t < 127.95) { const k = r(t, 127.6, .3), a = f.ponto, b = f.matiz; aponta(t, jCor, [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k], []); } }
+    else aponta(t, jCor, f.matiz, [[129, f.gotas], [129.75, [742, 772]]], 1 - r(t, 130.5, .3));
+  }
+  if (t > 130.9 && t < 138.2) { // três camadas que viram um aviso
+    const junta = r(t, 135.2, .9), vira = r(t, 135.9, .35); camadas.visible = vira < 1; if (camadas.visible) { const g = pose(t, { x: 0, y: -14, rx: -.3, ry: .8, e: 1 }, [[131, 1.2, { y: -1.75, x: .1, ry: .5, rx: -.3 }, sai], [132.2, 3, { ry: .34 }], [135.1, .9, { ry: 0, rx: 0, y: -.6, e: LA / CW }]]); camadas.position.set(g.x, g.y, 0); camadas.rotation.set(g.rx * -1, g.ry * -1, 0); camadas.scale.setScalar(g.e);
+      folhas.forEach((q, i) => { const e = r(t, 131.2 + i * .5, .8, sai) * (1 - junta), k = r(t, 131.1 + i * .5, .5); q.pinta(t, 1 - junta); q.m.position.set(0, (i - 1) * 3 * e, (i - 1) * 1.6 * e + i * .02); q.m.material.opacity = k * (1 - vira) * (i ? 1 - .2 * junta : 1); const [x, y] = ponto(q.m, new THREE.Vector3(-CW / 2 + 1.2, CH / 2, 0)); rot('c' + i, x, y - 8, Math.min(r(t, 131.6 + i * .5, .4, mola), 1 - r(t, 134.9, .3))); }); }
+    if (vira > 0) { const p = pose(t, { x: 540, y: 1020, e: 1, z: .1, ry: 0 }, [[135.9, .2, { e: 1.1 }], [136.1, .5, { e: 1.04 }], [136.4, 1, { ry: .16 }], [137.6, .6, { y: 2300, rx: .8 }, entra]]); tm.oceano.poe(p); tm.oceano.s.scale.multiplyScalar(.001 + .999 * Math.min(1, vira * 1.6)); pintaTema(tm.oceano, 'oceano', 'ligou', t); }
+  }
+  if (t > 137.8 && t < 142.9) { // no jogo, um visual para cada aviso
+    mon.poe(pose(t, { x: 540, y: 2600, ry: -1.4, e: 1 }, [[137.9, 1.1, { y: 870, ry: -.16 }, sai], [139, 3.2, { ry: .14 }], [142.1, .7, { x: -900, ry: -1.4 }, entra]])); const L = [['oceano', 'ligou', 138.8], ['rosa', 'carga', 140], ['noite', 'b10', 141.1]], i = L.findLastIndex(q => t > q[2]), a = L[Math.max(i, 0)], fim = L[i + 1]?.[2] ?? 142.3;
+    mon.obj.userData.pinta('t' + t, (x, w, h) => jogo(x, w, h, t - 63, { av: i < 0 ? null : a[1], avK: i < 0 ? 0 : entre(t, a[2], fim, .2), pinta: (x, W, H, id) => avisoTema(x, W, H, a[0], id, t) }));
+    if (i >= 0) { const n = tm[a[0]]; n.poe(pose(t, { x: 880, y: 640, z: .3, e: .3, ry: .9 }, [[a[2], .65, { x: 540, y: 1430, z: .6, e: 1.06, ry: 0 }, sai], [fim - .3, .3, { y: 1700, rx: 1.2, e: .25 }, entra]])); pintaTema(n, a[0], a[1], t); }
+  }
+  if (t > 142.2 && t < 153.2) { // o tema vira um .zip; depois, a janela de importar e o arquivo errado
+    zip.poe(pose(t, { x: 540, y: 2400, e: 1.35, ry: -2.4, rx: .1 }, [[142.4, 1, { y: 1240, ry: -.25 }, sai], [143.9, .15, { e: 1.45 }], [144.05, .3, { e: 1.35 }], [144.4, 1.4, { ry: .3 }], [145.6, .7, { x: 290, y: 1590, e: .74, ry: -.1 }], [152.5, .6, { y: 2400 }, entra]])); zip.obj.userData.pinta('z', (x, w, h) => ficheiro(x, w, h, 'zip'));
+    if (t < 144.1) ['oceano', 'noite', 'rosa'].forEach((id, i) => { const a = 142.5 + i * .22; tm[id].poe(pose(t, { x: 540 + (i - 1) * 700, y: 560, e: .5, ry: (i - 1) * .8, z: 1.5 }, [[a, .6, { x: 540 + (i - 1) * 260, y: 700, ry: 0 }, sai], [a + .62, .5, { x: 540, y: 1180, e: .02, rx: 1.2 }, entra]]), t > a); pintaTema(tm[id], id, 'ligou', id === 'oceano' ? t : 0); });
+    if (t > 145.9) { const ok = t > 151.1; jImp.poe(pose(t, { x: 1700, y: 860, ry: 1.3, e: .98 }, [[146, .9, { x: 540, ry: 0 }, sai], [152.4, .7, { x: -800, ry: -1.3 }, entra]])); jImp.obj.userData.pinta('i' + t, (x, w, h) => importar(x, w, h, t, t > 151.1 && t < 151.35)); aponta(t, jImp, [700, 690], [[151.1, jImp.obj.userData.info.ok]], Math.min(r(t, 150, .3), 1 - r(t, 151.6, .3)));
+      const nega = r(t, 148.4, .3), treme = nega * (1 - r(t, 148.5, .7)) * S(t * 60) * 14; exe.poe(pose(t, { x: 1500, y: 1590, e: .74, ry: 1.6 }, [[147.4, .9, { x: 790, ry: .1 }, sai], [152.5, .6, { y: 2400 }, entra]])); exe.s.position.x += treme / 100; exe.obj.userData.pinta('e' + nega.toFixed(2), (x, w, h) => { ficheiro(x, w, h, 'exe'); x.fillStyle = `rgba(216,53,42,${.34 * nega})`; x.fillRect(0, 0, w, h); if (nega > 0) { x.strokeStyle = '#ff4a3d'; x.lineCap = 'round'; x.lineWidth = 34; x.beginPath(); x.moveTo(60, 70); x.lineTo(60 + (w - 120) * nega, 70 + (h - 140) * nega); x.moveTo(w - 60, 70); x.lineTo(w - 60 - (w - 120) * nega, 70 + (h - 140) * nega); x.stroke(); } });
+      const s = 1 - r(t, 152.4, .3); rot('sim', 290, 1812, Math.min(r(t, 146.8, .4, mola), s)); rot('nao', 790, 1812, Math.min(r(t, 148.4, .4, mola), s)); }
+  }
+}
+
 /* ---- textos ---- */
-const CAP = [[6, 18], [18, 26], [26, 54], [54, 64], [64, 87], [87, 121]].map(([a, b], i) => [a, b, i + 1, T.capitulos[i]]);
+const CAP = [[6, 18], [18, 26], [26, 54], [54, 64], [64, 87], [87, 120.9], [120.9, 153]].map(([a, b], i) => [a, b, i + 1, T.capitulos[i]]);
 /* [início, fim, frase em textos.js, 'e' = fundo escuro] */
 const TT = [
   [.4, 5.6, 'abertura', 'e'],
@@ -79,11 +115,17 @@ const TT = [
   [108.5, 112.8, 'testar'],
   [113, 116.8, 'turbo'],
   [117, 120.7, 'turboAuto'],
-  [121.5, 128.5, 'fim', 'e'],
+  [121.2, 125.4, 'temas'],
+  [125.6, 130.8, 'cores'],
+  [131, 137.8, 'camadas'],
+  [138, 142.2, 'testeTela'],
+  [142.4, 146, 'compartilhar'],
+  [146.2, 152.6, 'cuidado'],
+  [121.5 + FI, 128.5 + FI, 'fim', 'e'],
 ].map(([a, b, frase, c]) => { const [l, s] = T.frases[frase]; const e = document.createElement('div'); e.className = 'tt ' + (c || ''); e.innerHTML = l.map(x => `<div class="l"><span>${x}</span></div>`).join('') + (s ? `<p>${s}</p>` : ''); $('#textos').append(e); return { a, b, e, l: [...e.querySelectorAll('.l>span')], p: e.querySelector('p') }; });
 const chapa = document.createElement('div'); chapa.id = 'chapa'; chapa.innerHTML = '<svg viewBox="0 0 96 96"><circle cx="48" cy="48" r="41" fill="none" stroke="#cfdeec" stroke-width="9"/><circle class="arco" cx="48" cy="48" r="41" fill="none" stroke="#1477cc" stroke-width="9" stroke-linecap="round" transform="rotate(-90 48 48)" stroke-dasharray="257.6"/><text x="48" y="60" text-anchor="middle" font-family="Montserrat" font-weight="700" font-size="35" fill="#0f2b49"></text></svg><div><b></b><i></i></div>'; $('#textos').append(chapa);
 const pil = {}; const pilula = (id, s, c = '') => { const e = document.createElement('div'); e.className = 'pil ' + c; e.textContent = s; $('#textos').append(e); pil[id] = { e, w: 0 }; }; const rotulo = (id, x, y, k) => { const p = pil[id]; if (k <= .01) { p.e.style.visibility = 'hidden'; return; } p.w ||= p.e.offsetWidth; p.e.style.visibility = 'visible'; p.e.style.opacity = cl(k); const lx = cl(x - p.w / 2, 24, 1056 - p.w); p.e.style.transform = `translate(${lx}px,${y - 30}px) scale(${.8 + .2 * k})`; };
-[['dg', T.dongle], ['cb', T.cabo], ['L1', 'L1', 'br'], ['R1', 'R1', 'br'], ['L4', 'L4', 'vd'], ['R4', 'R4', 'vd'], ['pc', ''], ['pd', ''], ['ou', T.ouHome], ['rp', ''], ['cv', '']].forEach(a => pilula(...a));
+[['dg', T.dongle], ['cb', T.cabo], ['L1', 'L1', 'br'], ['R1', 'R1', 'br'], ['L4', 'L4', 'vd'], ['R4', 'R4', 'vd'], ['pc', ''], ['pd', ''], ['ou', T.ouHome], ['rp', ''], ['cv', ''], ['c0', T.temas.camadas[0], 'az'], ['c1', T.temas.camadas[1], 'az'], ['c2', T.temas.camadas[2], 'az'], ['sim', T.temas.sim, 'vd'], ['nao', T.temas.nao, 'vm']].forEach(a => pilula(...a));
 const escreve = (id, s, c = '') => { const p = pil[id]; if (p.s === s + c) return; p.s = s + c; p.e.textContent = s; p.e.className = 'pil ' + c; p.w = 0; };
 const FIM = [['#7fd13b', 'M8 26 L20 38 L42 13', T.fim[0]], ['#7fd13b', 'M8 26 L20 38 L42 13', T.fim[1]], ['#7fd0ff', 'M40 25 A15 15 0 1 1 33 12 M33 4 V13 H24', T.fim[2]], ['#f5c542', 'M25 8 V30 M25 40 V41', T.fim[3]]].map(([c, d, s], i) => { const e = document.createElement('div'); e.className = 'fim'; e.innerHTML = `<svg viewBox="0 0 50 50"><path d="${d}" fill="none" stroke="${c}" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg><span>${s}</span>`; e.style.top = [1300, 1390, 1480, 1616][i] + 'px'; $('#textos').append(e); return e; });
 const nota = (html, y) => { const e = document.createElement('div'); e.className = 'nota'; e.innerHTML = html; e.style.top = y + 'px'; $('#textos').append(e); return e; }, notaInicio = nota(T.semVinculo, 1800), notaFim = nota(T.credito + '<br>' + T.semVinculo, 1768);
@@ -105,21 +147,21 @@ const PG = [
   [47.3, t => ({ ...cab(I.gravaD), itens: [{ t: I.gravando, cor: K.blue, esp: 18 }], barra: cl((t - 47.5) / 2), pe: 1 })],
   [49.8, t => ({ ...cab(I.pronto), itens: [{ t: I.instalado, cor: K.green, ok: 1 }, { t: I.ambos, cor: K.green, ok: 1 }, { t: I.agora, op: r(t, 51, .4) }], botoes: [[I.concluir, 1]] }), 53.2]];
 const L4P = [
-  [98.8, t => ({ titulo: T.l4.janela, nome: T.l4.qual, itens: [{ botao: 'L4', on: t > 99.9 }, { botao: 'R4' }] }), 100],
-  [100.2, t => ({ titulo: T.l4.janela, nome: T.l4.oQue, itens: T.l4.opcoes.map((s, i) => ({ botao: s, on: !i && t > 101.1 })) }), 101.2],
-  [101.4, t => ({ titulo: T.l4.janela, nome: T.l4.escolha, itens: [{ grade: ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LT', 'RT'], on: t > 102.3 ? 1 : -1 }] }), 102.4],
-  [102.8, t => ({ titulo: T.l4.janela, nome: T.l4.teste, itens: [{ t: t < 110.6 ? T.l4.segure : T.l4.solte, cor: K.blue, tam: 58, peso: 700, esp: 40 }, { t: T.l4.recebido, op: t > 110.1 ? 1 : 0, tam: 44 }] })],
-  [111.4, t => ({ titulo: T.l4.janela, nome: T.l4.confirmado, itens: [{ t: 'L4: B', cor: K.green, ok: 1, tam: 58, peso: 700, esp: 40 }, { t: T.l4.igual, tam: 42 }] })]];
+  [98.8, t => ({ livre: 1, nome: T.l4.qual, itens: [{ botao: 'L4', on: t > 99.9 }, { botao: 'R4' }] }), 100],
+  [100.2, t => ({ livre: 1, nome: T.l4.oQue, itens: T.l4.opcoes.map((s, i) => ({ botao: s, on: !i && t > 101.1 })) }), 101.2],
+  [101.4, t => ({ livre: 1, nome: T.l4.escolha, itens: [{ grade: ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LT', 'RT'], on: t > 102.3 ? 1 : -1 }] }), 102.4],
+  [102.8, t => ({ livre: 1, nome: T.l4.teste, itens: [{ t: t < 110.6 ? T.l4.segure : T.l4.solte, cor: K.blue, tam: 58, peso: 700, esp: 40 }, { t: T.l4.recebido, op: t > 110.1 ? 1 : 0, tam: 44 }] })],
+  [111.4, t => ({ livre: 1, nome: T.l4.confirmado, itens: [{ t: 'L4: B', cor: K.green, ok: 1, tam: 58, peso: 700, esp: 40 }, { t: T.l4.igual, tam: 42 }] })]];
 function paginas(lista, t, no, ini, vis) { let i = lista.length - 1; while (i && lista[i][0] > t) i--; const [a, f, clique] = lista[i], d = f(t); d.press = clique && t > clique && t < clique + .25 ? 1 : 0; no.obj.userData.pinta(i + JSON.stringify(d), (x, w, h) => { const q = janela(x, w, h, d); if (d.pe) { x.fillStyle = '#2b2a1c'; x.beginPath(); x.roundRect(48, h - 136, w - 96, 92, 8); x.fill(); x.font = '600 29px "Segoe UI"'; x.fillStyle = K.yellow; x.textAlign = 'left'; x.fillText(I.naoTire, 76, h - 80); } return q; });
   const inf = no.obj.userData.info, alvo = lista === PG ? inf.botoes?.at(-1) : inf.itens?.[i === 2 ? 1 : 0]; aponta(t, no, ini, clique ? [[clique, alvo]] : [], clique ? Math.min(vis, r(t, clique - 1.3, .3), 1 - r(t, clique + .35, .2)) : 0); }
 
 /* ---- quadro ---- */
-const TODOS = [nPad, nDgl, jan, janB, janC, mon, icn, kShift, kTab, ...Object.values(av)];
+const TODOS = [...Object.values(tm), jCor, foto, zip, exe, jImp, nPad, nDgl, jan, janB, janC, mon, icn, kShift, kTab, ...Object.values(av)];
 export function desenha(t) {
-  TODOS.forEach(n => n.some()); mesa.visible = false; cur.visible = false; for (const k in pil) pil[k].k = 0; fio.visible = false; gotas.forEach(g => g.visible = false); ondas.forEach(o => o.setAttribute('opacity', 0));
+  TODOS.forEach(n => n.some()); mesa.visible = false; camadas.visible = false; cur.visible = false; for (const k in pil) pil[k].k = 0; fio.visible = false; gotas.forEach(g => g.visible = false); ondas.forEach(o => o.setAttribute('opacity', 0));
   const rot = (id, x, y, k) => { pil[id].k = 1; rotulo(id, x, y, k); }, bal = Math.sin(t * 1.3), teclas = {}, luzes = {};
   // fundo escuro na abertura e no fim, com cortina
-  const c1 = r(t, 5.45, .8), c2 = r(t, 120.55, .8), esc = $('#escuro'), ris = $('#risco'); const corta = t < 60 ? (1 - c1) * 1920 : c2 * 1920; esc.style.clipPath = t < 60 ? `inset(0 0 ${1920 - corta}px 0)` : `inset(${1920 - corta}px 0 0 0)`; const meio = t < 60 ? c1 : c2; ris.style.opacity = meio > 0 && meio < 1 ? 1 : 0; ris.style.transform = `translateY(${t < 60 ? corta : 1920 - corta}px)`;
+  const c1 = r(t, 5.45, .8), c2 = r(t, 120.55 + FI, .8), esc = $('#escuro'), ris = $('#risco'); const corta = t < 60 ? (1 - c1) * 1920 : c2 * 1920; esc.style.clipPath = t < 60 ? `inset(0 0 ${1920 - corta}px 0)` : `inset(${1920 - corta}px 0 0 0)`; const meio = t < 60 ? c1 : c2; ris.style.opacity = meio > 0 && meio < 1 ? 1 : 0; ris.style.transform = `translateY(${t < 60 ? corta : 1920 - corta}px)`;
   const aneis = (x, y, k, cor, f = 1) => ondas.forEach((o, i) => { const q = ((t * .35 * f + i / 4) % 1); o.setAttribute('cx', x); o.setAttribute('cy', y); o.setAttribute('r', 180 + q * 380); o.setAttribute('stroke', cor); o.setAttribute('stroke-width', 5 * (1 - q) + 1); o.setAttribute('opacity', k * Math.sin(q * PI) * .5); });
 
   if (t < 6.4) { // abertura
@@ -174,14 +216,15 @@ export function desenha(t) {
     if (t > 103 && t < 108.4) { const n = t < 106 ? [T.segurando, 'vd'] : t < 107.8 ? [T.aperte, ''] : [T.gravado, 'vd']; escreve('rp', ...n); rot('rp', 540, 1720, entre(t, 103.4, 108.3)); }
     if (t > 113 && t < 120.6) { const b = t < 117 ? 114.7 : 118.7, n = cl(Math.floor((t - b) * 5) + 1, 0, 9); escreve('rp', n > 0 ? 'B '.repeat(n).trim() : t < 117 ? 'L4 + ★' : 'L4 + ★ ★', n > 0 ? 'gr vd' : 'gr'); rot('rp', 540, 1720, Math.min(r(t, 113.4, .3), 1 - r(t, 120.2, .3), t > 116.7 && t < 117.2 ? 0 : 1)); }
   }
-  if (t > 120.8) { aneis(540, 860, r(t, 121.8, .8), '#8fd2ff'); nPad.poe(pose(t, { x: 540, y: 2500, e: .66, ry: -PI * 1.2, rx: -.3 }, [[121, 2, { y: 860, ry: -.3, rx: .14 }, sai], [123, 5, { ry: .3 }]])); luzes.home = r(t, 122.4, .3) * (.8 + .2 * bal); }
-  FIM.forEach((e, i) => { const k = r(t, 122.4 + i * .75, .5, sai); e.style.visibility = k > .01 ? 'visible' : 'hidden'; e.style.opacity = k; e.style.transform = `translateY(${(1 - k) * 40}px)`; });
+  if (t > 120.9 && t < 153.2) temas(t, rot, bal);
+  if (t > 120.8 + FI) { const f = t - FI; aneis(540, 860, r(f, 121.8, .8), '#8fd2ff'); nPad.poe(pose(f, { x: 540, y: 2500, e: .66, ry: -PI * 1.2, rx: -.3 }, [[121, 2, { y: 860, ry: -.3, rx: .14 }, sai], [123, 5, { ry: .3 }]])); luzes.home = r(f, 122.4, .3) * (.8 + .2 * bal); }
+  FIM.forEach((e, i) => { const k = r(t, 122.4 + FI + i * .75, .5, sai); e.style.visibility = k > .01 ? 'visible' : 'hidden'; e.style.opacity = k; e.style.transform = `translateY(${(1 - k) * 40}px)`; });
 
-  notaInicio.style.opacity = entre(t, 1.2, 5.4); notaFim.style.opacity = r(t, 122.8, .6);
+  notaInicio.style.opacity = entre(t, 1.2, 5.4); notaFim.style.opacity = r(t, 122.8 + FI, .6);
 
   pad.userData.usa(teclas, luzes); for (const k in pil) if (!pil[k].k) pil[k].e.style.visibility = 'hidden';
   for (const q of TT) { const on = t > q.a - .05 && t < q.b + .05; q.e.style.visibility = on ? 'visible' : 'hidden'; if (!on) continue; q.l.forEach((l, i) => l.style.transform = `translateY(${(1 - r(t, q.a + i * .09, .55, sai)) * 112 - r(t, q.b - .3 + i * .03, .3, entra) * 112}%)`); if (q.p) q.p.style.opacity = Math.min(r(t, q.a + .3, .4), 1 - r(t, q.b - .3, .25)); }
-  const c = CAP.find(c => t >= c[0] && t < c[1]), kc = Math.min(r(t, 6.2, .5), 1 - r(t, 120.4, .4)); chapa.style.opacity = c ? kc : 0; if (c) { chapa.querySelector('text').textContent = c[2]; chapa.querySelector('b').textContent = c[3]; chapa.querySelector('i').textContent = T.etapa(c[2]); chapa.querySelector('.arco').style.strokeDashoffset = 257.6 * (1 - cl((t - c[0]) / (c[1] - c[0]))); }
+  const c = CAP.find(c => t >= c[0] && t < c[1]), kc = Math.min(r(t, 6.2, .5), 1 - r(t, 120.4 + FI, .4)); chapa.style.opacity = c ? kc : 0; if (c) { chapa.querySelector('text').textContent = c[2]; chapa.querySelector('b').textContent = c[3]; chapa.querySelector('i').textContent = T.etapa(c[2]); chapa.querySelector('.arco').style.strokeDashoffset = 257.6 * (1 - cl((t - c[0]) / (c[1] - c[0]))); }
   rend.render(cena, cam);
 }
 window.desenha = desenha; window.DUR = DUR; window.CAPITULOS = CAP; desenha(+(new URLSearchParams(location.search).get('t') ?? 0)); window.pronto = 1; window.aoCarregar?.();
