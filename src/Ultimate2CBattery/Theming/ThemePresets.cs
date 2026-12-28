@@ -51,7 +51,7 @@ public static class ThemePresets
         {
             Back = new() { Image = "sea.png", Transparency = more },
             Middle = new() { Image = "waves.png", Transparency = 0.25 + more / 2 },
-            Front = new() { Image = "fish.png", Transparency = 0.4 + more / 2 },
+            Front = new() { Image = "fish.webp", Transparency = 0.4 + more / 2 },
         };
         var theme = new AppTheme
         {
@@ -59,7 +59,7 @@ public static class ThemePresets
             Notification = new() { Top = "#0B6E99", Bottom = "#05324A", Text = "#FFFFFF", Border = "#3FB8DE", Corners = 12, Layers = Layers(0) },
             App = new() { Background = "#04283C", Panel = "#083F5C", Border = "#1E7FA6", Accent = "#7DE2FF", Text = "#FFFFFF", Muted = "#B5DDEC", Highlight = "#FFD166", Success = "#7CFFCB", Layers = Layers(0.55) },
         };
-        foreach (string name in new[] { "sea.png", "waves.png", "fish.png" })
+        foreach (string name in new[] { "sea.png", "waves.png", "fish.webp" })
         {
             using var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("theme.ocean." + name);
             if (stream == null) continue;

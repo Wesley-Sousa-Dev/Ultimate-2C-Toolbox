@@ -13,6 +13,7 @@ public sealed class TrayIcon : ICustomizable, IDisposable
     readonly NotificationEngine engine = new();
     readonly ThemeStore themes = new(AppSettings.Themes);
     readonly Palette look;
+    readonly TrayMenuLook menuLook;
     readonly ToastWindow toast;
     AppTheme theme;
     CustomizeWindow? customize;
@@ -31,6 +32,7 @@ public sealed class TrayIcon : ICustomizable, IDisposable
         this.app = app;
         theme = themes.Load(settings.Theme);
         look = new Palette(theme.App);
+        menuLook = new TrayMenuLook(theme.Menu);
         toast = new ToastWindow(settings, theme);
         if (!settings.FirstRunDone && !simulate) { Autostart.Enabled = true; settings.FirstRunDone = true; settings.Save(); }
 
@@ -51,7 +53,7 @@ public sealed class TrayIcon : ICustomizable, IDisposable
 
     F.ContextMenuStrip BuildMenu()
     {
-        var menu = new F.ContextMenuStrip { Renderer = new TrayMenuLook(look) };
+        var menu = new F.ContextMenuStrip { Renderer = menuLook };
         menu.Items.Add(status);
         menu.Items.Add(new F.ToolStripSeparator());
         Add(menu.Items, Loc.T("Show battery", "Ver bateria"), ShowBattery);
@@ -91,20 +93,28 @@ public sealed class TrayIcon : ICustomizable, IDisposable
     {
         theme = worn;
         look.Load(theme.App);
+        menuLook.Style = theme.Menu;
         toast.Use(theme);
         if (paddles is { IsLoaded: true }) paddles.Use(theme);
         Paint();
     }
-    void ICustomizable.Push(Notice notice) => toast.Push(notice);
     void ICustomizable.Hold(Notice? notice) { held = notice; UpdatePin(); }
     void ICustomizable.Moved() => toast.Refresh();
+    public event Action? AppWindowChanged;
+    bool ICustomizable.AppWindow
+    {
+        get => paddles is { IsLoaded: true };
+        set { if (value) OpenPaddles(); else paddles?.Close(); }
+    }
 
     public void OpenPaddles()
     {
         if (paddles is { IsLoaded: true }) { paddles.Activate(); return; }
         paddles = new PaddleWindow(settings, look, theme);
+        paddles.Closed += (_, _) => app.Dispatcher.BeginInvoke(() => AppWindowChanged?.Invoke());
         paddles.Show();
         paddles.Activate();
+        AppWindowChanged?.Invoke();
     }
 
     // ------------------------------------------------------------ readings

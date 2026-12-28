@@ -4,6 +4,7 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Shapes;
+using System.Windows.Threading;
 
 namespace Ultimate2CBattery;
 
@@ -41,13 +42,19 @@ public static class LayerImages
             (w, h) = (source.PixelWidth, source.PixelHeight);
             var pixels = new byte[w * h * 4];
             source.CopyPixels(pixels, w * 4, 0);
-            PixelEffects.Vividness(pixels, vividness);
-            pixels = PixelEffects.Blur(pixels, w, h, (int)Math.Round(blur * blur * Math.Max(w, h) * 0.04 + (blur > 0 ? 1 : 0)));
-            var result = BitmapSource.Create(w, h, 96, 96, PixelFormats.Pbgra32, null, pixels, w * 4);
-            result.Freeze();
-            return result;
+            return Finish(pixels, w, h, blur, vividness);
         }
         catch (Exception e) when (e is NotSupportedException or IOException or ArgumentException or OverflowException or InvalidOperationException or System.Runtime.InteropServices.COMException) { return null; }
+    }
+
+    /// <summary>Applies the effects to these pixels, which are changed.</summary>
+    public static BitmapSource Finish(byte[] pixels, int w, int h, double blur, double vividness)
+    {
+        PixelEffects.Vividness(pixels, vividness);
+        pixels = PixelEffects.Blur(pixels, w, h, (int)Math.Round(blur * blur * Math.Max(w, h) * 0.04 + (blur > 0 ? 1 : 0)));
+        var result = BitmapSource.Create(w, h, 96, 96, PixelFormats.Pbgra32, null, pixels, w * 4);
+        result.Freeze();
+        return result;
     }
 
     /// <summary>Phones store photos lying down, with a note about how to turn them.</summary>
@@ -61,32 +68,80 @@ public static class LayerImages
     }
 }
 
-/// <summary>The three images, one over the other. Takes the size of whatever it is behind, never the size of the images.</summary>
+/// <summary>
+/// The three images, one over the other. Takes the size of whatever it is behind, never the size of the images.
+/// Animations only run while this is on screen.
+/// </summary>
 public sealed class LayerStack : Grid
 {
-    LayerSet? layers;
-    AppTheme? theme;
+    sealed record Playing(ImageBrush Brush, Animation Animation, ImageLayer Layer) { public int Frame = -1; }
 
-    public LayerStack() { ClipToBounds = true; IsHitTestVisible = false; SizeChanged += (_, _) => Lay(); }
+    readonly DispatcherTimer clock = new(DispatcherPriority.Render) { Interval = TimeSpan.FromMilliseconds(40) };
+    readonly List<Playing> playing = [];
+    LayerSet? layers;
+    int round;
+
+    public LayerStack()
+    {
+        ClipToBounds = true; IsHitTestVisible = false;
+        SizeChanged += (_, _) => Lay();
+        IsVisibleChanged += (_, _) => Run();
+        Unloaded += (_, _) => clock.Stop();
+        Loaded += (_, _) => Run();
+        clock.Tick += (_, _) => Step();
+    }
 
     public void Apply(AppTheme theme, LayerSet layers)
     {
-        this.theme = theme; this.layers = layers;
-        Children.Clear();
+        this.layers = layers;
+        Children.Clear(); playing.Clear();
+        int mine = ++round;
         foreach (var layer in layers.All)
         {
-            var image = layer.Image != null && theme.Files.TryGetValue(layer.Image, out var data) ? LayerImages.Get(data, layer.Blur, layer.Vividness) : null;
             var shape = new Rectangle { Opacity = 1 - layer.Transparency };
-            if (image != null) shape.Fill = new ImageBrush(image) { ViewportUnits = BrushMappingMode.Absolute, Stretch = Stretch.Fill };
             RenderOptions.SetBitmapScalingMode(shape, BitmapScalingMode.HighQuality);
             Children.Add(shape);
+            if (layer.Image == null || !theme.Files.TryGetValue(layer.Image, out var data)) continue;
+            if (Animation.Possible(data))
+            {
+                var loading = Animation.Load(data);
+                if (loading.IsCompleted) Play(shape, layer, loading.Result);
+                else loading.ContinueWith(a => { if (round == mine) { Play(shape, layer, a.Result); Lay(); Run(); } }, TaskScheduler.FromCurrentSynchronizationContext());
+            }
+            else if (LayerImages.Get(data, layer.Blur, layer.Vividness) is { } image) shape.Fill = Brush(image);
         }
-        Lay();
+        Lay(); Run();
+    }
+
+    static ImageBrush Brush(ImageSource image) => new(image) { ViewportUnits = BrushMappingMode.Absolute, Stretch = Stretch.Fill };
+
+    void Play(Rectangle shape, ImageLayer layer, Animation? animation)
+    {
+        if (animation == null) return;
+        var p = new Playing(Brush(animation.Get(0, layer.Blur, layer.Vividness)), animation, layer);
+        shape.Fill = p.Brush;
+        if (animation.Count > 1) playing.Add(p);
+    }
+
+    void Run()
+    {
+        if (playing.Count > 0 && IsVisible) { Step(); clock.Start(); } else clock.Stop();
+    }
+
+    void Step()
+    {
+        foreach (var p in playing)
+        {
+            int frame = p.Animation.FrameAt(Environment.TickCount64);
+            if (frame == p.Frame) continue;
+            p.Frame = frame;
+            p.Brush.ImageSource = p.Animation.Get(frame, p.Layer.Blur, p.Layer.Vividness);
+        }
     }
 
     void Lay()
     {
-        if (layers == null || theme == null || ActualWidth < 1 || ActualHeight < 1) return;
+        if (layers == null || ActualWidth < 1 || ActualHeight < 1) return;
         foreach (var (layer, child) in layers.All.Zip(Children.Cast<Rectangle>()))
         {
             if (child.Fill is not ImageBrush { ImageSource: BitmapSource image } brush) continue;

@@ -14,6 +14,7 @@
     <ApplicationIcon>Assets/app.ico</ApplicationIcon>
     <SelfContained>false</SelfContained>
     <PublishSingleFile>true</PublishSingleFile>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
     <SatelliteResourceLanguages>en;pt-BR</SatelliteResourceLanguages>
     <NoWarn>$(NoWarn);WFO0003</NoWarn>
   </PropertyGroup>
@@ -35,6 +36,11 @@
     <DebugType Condition="'$(Configuration)' == 'Release'">none</DebugType>
   </PropertyGroup>
 
+  <!-- Only used to turn an SVG into images, once, when the person adds it to a theme. -->
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4443.33" />
+  </ItemGroup>
+
   <!-- Installer (-p:Setup=true): the same app plus the setup wizard, .NET and the bundled patch tool. -->
   <PropertyGroup Condition="'$(Setup)' == 'true'">
     <DefineConstants>$(DefineConstants);SETUP</DefineConstants>
@@ -42,7 +48,6 @@
     <OutputPath>bin/$(Configuration)-Setup/</OutputPath>
     <SelfContained>true</SelfContained>
     <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
-    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
   </PropertyGroup>
   <ItemGroup Condition="'$(Setup)' == 'true'">
     <EmbeddedResource Include="../../third_party/8bitdo-2c-battery-patch/8bitdo-2c-battery-patch.exe" LogicalName="patch.exe" />
@@ -53,7 +58,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <EmbeddedResource Include="Assets/themes/ocean/*.png" LogicalName="theme.ocean.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Assets/themes/ocean/*.*" LogicalName="theme.ocean.%(Filename)%(Extension)" />
   </ItemGroup>
 
   <ItemGroup>

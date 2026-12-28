@@ -8,7 +8,7 @@ namespace Ultimate2CBattery;
 public sealed class AppPreview : Viewbox
 {
     readonly Palette look = new(new AppStyle());
-    readonly LayerStack layers = new();
+    readonly AppFrame frame;
 
     public AppPreview()
     {
@@ -27,9 +27,8 @@ public sealed class AppPreview : Viewbox
         right.Children.Add(Say(Loc.T("Confirmed", "Confirmado"), 17, look.Success));
         var row = new StackPanel { Orientation = Orientation.Horizontal, Margin = new(36, 24, 36, 24) };
         row.Children.Add(drawing); row.Children.Add(right);
-        var all = new Grid { Background = look.Dark }; all.Children.Add(layers); all.Children.Add(row);
-        Child = all; Stretch = Stretch.Uniform; IsHitTestVisible = false;
+        Child = frame = new AppFrame(look, row); Stretch = Stretch.Uniform; IsHitTestVisible = false;
     }
 
-    public void Show(AppTheme theme) { look.Load(theme.App); layers.Apply(theme, theme.App.Layers); }
+    public void Show(AppTheme theme) { look.Load(theme.App); frame.Use(theme); }
 }

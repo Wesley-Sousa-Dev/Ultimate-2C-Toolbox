@@ -41,7 +41,7 @@ public sealed class NoticeStyle
     public LayerSet Layers { get; set; } = new();
 }
 
-/// <summary>The look of the app itself: the L4 and R4 window and the tray menu.</summary>
+/// <summary>The look of the L4 and R4 window.</summary>
 public sealed class AppStyle
 {
     public string Background { get; set; } = "#171A21";
@@ -52,7 +52,21 @@ public sealed class AppStyle
     public string Muted { get; set; } = "#9DB2C4";
     public string Highlight { get; set; } = "#F5C542";
     public string Success { get; set; } = "#7FD13B";
+    /// <summary>Of the background only; the images have their own.</summary>
+    public double Transparency { get; set; } = 0.12;
+    public double Corners { get; set; } = 14;
     public LayerSet Layers { get; set; } = new();
+}
+
+/// <summary>The look of the menu that opens from the icon next to the clock.</summary>
+public sealed class MenuStyle
+{
+    public string Background { get; set; } = "#171A21";
+    public string Text { get; set; } = "#F2F5F8";
+    public string Muted { get; set; } = "#9DB2C4";
+    public string Selected { get; set; } = "#2A475E";
+    public string Border { get; set; } = "#2A475E";
+    public string Accent { get; set; } = "#66C0F4";
 }
 
 /// <summary>A theme: what is written in theme.json, plus its images, kept in memory.</summary>
@@ -69,6 +83,8 @@ public sealed class AppTheme
     /// <summary>Notifications with a look of their own.</summary>
     public Dictionary<NoticeKind, NoticeStyle> Individual { get; set; } = [];
     public AppStyle App { get; set; } = new();
+    /// <summary>Missing in themes made before version 2.1, whose menu followed the app colors.</summary>
+    public MenuStyle Menu { get; set; } = null!;
 
     [JsonIgnore] public string Id { get; set; } = "";
     [JsonIgnore] public bool BuiltIn { get; set; }
@@ -133,7 +149,13 @@ public sealed class AppTheme
         var a = App ??= new(); var d = new AppStyle();
         a.Background = Color(a.Background, d.Background); a.Panel = Color(a.Panel, d.Panel); a.Border = Color(a.Border, d.Border); a.Accent = Color(a.Accent, d.Accent);
         a.Text = Color(a.Text, d.Text); a.Muted = Color(a.Muted, d.Muted); a.Highlight = Color(a.Highlight, d.Highlight); a.Success = Color(a.Success, d.Success);
+        a.Transparency = Math.Clamp(a.Transparency, 0, 0.95); a.Corners = Math.Clamp(a.Corners, 0, 40);
         a.Layers = Fix(a.Layers);
+
+        var m = Menu ??= new() { Background = a.Background, Text = a.Text, Muted = a.Muted, Selected = a.Border, Border = a.Border, Accent = a.Accent };
+        var e = new MenuStyle();
+        m.Background = Color(m.Background, e.Background); m.Text = Color(m.Text, e.Text); m.Muted = Color(m.Muted, e.Muted);
+        m.Selected = Color(m.Selected, e.Selected); m.Border = Color(m.Border, e.Border); m.Accent = Color(m.Accent, e.Accent);
     }
 
     static NoticeStyle Fix(NoticeStyle? s)

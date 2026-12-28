@@ -21,7 +21,7 @@ public sealed class PaddleWindow : Window
     readonly TextBlock hint = new() { FontSize = 14, Margin = new(0, 16, 0, 0), TextWrapping = TextWrapping.Wrap };
     readonly DispatcherTimer nav = new() { Interval = TimeSpan.FromMilliseconds(30) };
     readonly Palette look;
-    readonly LayerStack layers = new();
+    readonly AppFrame frame;
     readonly GamepadDrawing drawing;
     Btn before = (Btn)uint.MaxValue;
     long navQuietUntil;
@@ -37,7 +37,11 @@ public sealed class PaddleWindow : Window
         drawing = new(look); hint.Foreground = look.Muted;
         Title = Loc.T("Ultimate 2C · L4 and R4", "Ultimate 2C · L4 e R4");
         Width = 980; Height = 640; MinWidth = 860; MinHeight = 600; WindowStartupLocation = WindowStartupLocation.CenterScreen;
-        Background = look.Dark; Foreground = look.Text; FontFamily = Theme.Font;
+        // A single sheet, without the Windows title bar: drag it from anywhere, resize it from the edges.
+        WindowStyle = WindowStyle.None; AllowsTransparency = true; Background = Brushes.Transparent;
+        System.Windows.Shell.WindowChrome.SetWindowChrome(this, new() { CaptionHeight = 0, ResizeBorderThickness = new(8), GlassFrameThickness = new(0), CornerRadius = new(0) });
+        MouseLeftButtonDown += (_, e) => { if (e.ButtonState == MouseButtonState.Pressed) DragMove(); };
+        Foreground = look.Text; FontFamily = Theme.Font;
 
         var caption = new TextBlock { Text = Loc.T("L4 and R4 are on top, next to L1 and R1", "L4 e R4 ficam em cima, ao lado do L1 e do R1"), Foreground = look.Muted, HorizontalAlignment = HorizontalAlignment.Center };
         var left = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new(0, 0, 36, 0) };
@@ -51,8 +55,8 @@ public sealed class PaddleWindow : Window
         Grid.SetColumn(scroll, 1);
         grid.Children.Add(left); grid.Children.Add(scroll);
         var stack = new Grid();
-        stack.Children.Add(layers); stack.Children.Add(grid);
-        Content = stack;
+        stack.Children.Add(grid); stack.Children.Add(TitleButtons());
+        Content = frame = new AppFrame(look, stack);
         Use(theme);
 
         PreviewKeyDown += (_, e) => { if (e.Key == Key.Escape) { GoBack(); e.Handled = true; } };
@@ -64,7 +68,23 @@ public sealed class PaddleWindow : Window
     }
 
     /// <summary>The colors change through the palette; this changes the images behind.</summary>
-    public void Use(AppTheme theme) => layers.Apply(theme, theme.App.Layers);
+    public void Use(AppTheme theme) => frame.Use(theme);
+
+    StackPanel TitleButtons()
+    {
+        var row = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top, Margin = new(0, 10, 12, 0) };
+        void Add(string sign, string name, Action click)
+        {
+            var b = FlatButton.Create(sign, click, 38, look);
+            b.Focusable = false; b.FontSize = 14; b.Height = 30; b.Padding = new(0, 4, 0, 4); b.Margin = new(4, 0, 0, 0); b.Background = Brushes.Transparent; b.BorderBrush = Brushes.Transparent; b.ToolTip = name;
+            b.MouseEnter += (_, _) => b.Background = look.Line; b.MouseLeave += (_, _) => b.Background = Brushes.Transparent;
+            System.Windows.Automation.AutomationProperties.SetName(b, name);
+            row.Children.Add(b);
+        }
+        Add("—", Loc.T("Minimize", "Minimizar"), () => WindowState = WindowState.Minimized);
+        Add("✕", Loc.T("Close", "Fechar"), Close);
+        return row;
+    }
 
     void Highlight(string? which, bool mapping = false, bool star = false) => drawing.Highlight(which != "R4", which != "L4", mapping, star);
 

@@ -9,6 +9,7 @@ MappingTests.Run();
 SteamMenuTests.Run();
 InstallationTests.Run();
 ThemeTests.Run();
+AnimationTests.Run();
 await FirmwareTests.Run();
 await PatchToolSourceTests.Run();
 LocalizationTests.Run();

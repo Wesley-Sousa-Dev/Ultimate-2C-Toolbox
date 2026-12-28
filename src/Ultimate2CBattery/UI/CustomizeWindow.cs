@@ -13,10 +13,12 @@ public interface ICustomizable
 {
     /// <summary>Shows a theme everywhere at once, without saving it.</summary>
     void Wear(AppTheme theme);
-    void Push(Notice notice);
-    /// <summary>Keeps a notice on screen while its position is being adjusted (null = release).</summary>
+    /// <summary>Keeps a notice on screen (null = release).</summary>
     void Hold(Notice? notice);
     void Moved();
+    /// <summary>Whether the L4 and R4 window is open; it can be opened and closed from here.</summary>
+    bool AppWindow { get; set; }
+    event Action? AppWindowChanged;
 }
 
 /// <summary>
@@ -34,14 +36,17 @@ public sealed class CustomizeWindow : Window
     readonly Border stage = new() { CornerRadius = new(6), Background = Checkers(), Margin = new(0, 0, 0, 14), ClipToBounds = true };
     readonly DispatcherTimer redraw = new() { Interval = TimeSpan.FromMilliseconds(40) };
     readonly AppPreview appPreview = new();
-    readonly Button rename, delete, save;
+    readonly Button rename, delete, save, test;
+    readonly DispatcherTimer tour = new() { Interval = TimeSpan.FromSeconds(2.5) };
+    readonly TrayMenuPreview menuPreview = new();
     readonly (double Top, double Right, double Scale) position;
     AppTheme draft;
     string original;
     NoticeKind? kind;
-    enum Page { Notices, App, Position }
+    enum Page { Notices, App, Menu, Position }
     Page page;
-    bool loading;
+    bool loading, testing;
+    int turn;
 
     public CustomizeWindow(AppSettings settings, ThemeStore store, ICustomizable app)
     {
@@ -63,7 +68,11 @@ public sealed class CustomizeWindow : Window
         Tool(Loc.T("Export…", "Exportar…"), Export, Loc.T("Saves this theme in one file, to share", "Salva este tema em um arquivo, para compartilhar"));
 
         save = Look.Button(Loc.T("Save and use", "Salvar e usar"), () => Save(), true);
-        var test = Look.Button(Loc.T("Test on screen", "Testar na tela"), () => app.Push(Sample(kind ?? NoticeKind.Connected)));
+        test = Look.Button("", () =>
+        {
+            if (page == Page.App) app.AppWindow = !app.AppWindow; else testing = !testing;
+            turn = 0; OnScreen();
+        });
         var close = Look.Button(Loc.T("Close", "Fechar"), Close);
         var foot = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new(0, 14, 0, 0) };
         foreach (var b in new[] { close, test, save }) { b.Margin = new(8, 0, 0, 0); foot.Children.Add(b); }
@@ -72,9 +81,12 @@ public sealed class CustomizeWindow : Window
         AddPage(Loc.T("All", "Todas"), () => (page, kind) = (Page.Notices, null));
         foreach (var k in Enum.GetValues<NoticeKind>()) AddPage(Label(k), () => (page, kind) = (Page.Notices, k));
         AddPage(Loc.T("APP", "PROGRAMA"), null);
-        AddPage(Loc.T("Windows and menu", "Janelas e menu"), () => (page, kind) = (Page.App, null));
+        AddPage(Loc.T("L4 and R4 window", "Janela do L4 e R4"), () => (page, kind) = (Page.App, null));
+        AddPage(Loc.T("Tray icon menu", "Menu do ícone da bandeja"), () => (page, kind) = (Page.Menu, null));
         AddPage(Loc.T("Position and size", "Posição e tamanho"), () => (page, kind) = (Page.Position, NoticeKind.Connected));
-        pages.SelectionChanged += (_, _) => { if (pages.SelectedItem is ListBoxItem { Tag: Action go }) { go(); Build(); } };
+        pages.SelectionChanged += (_, _) => { if (pages.SelectedItem is ListBoxItem { Tag: Action go }) { go(); if (page == Page.Position) testing = true; turn = 0; Build(); } };
+        tour.Tick += (_, _) => { turn++; OnScreen(); };
+        app.AppWindowChanged += OnScreen;
 
         var right = new DockPanel { Margin = new(18, 0, 0, 0) };
         DockPanel.SetDock(stage, Dock.Top);
@@ -93,7 +105,7 @@ public sealed class CustomizeWindow : Window
             (settings.Top, settings.Right, settings.Scale) = Saved;
             app.Hold(null); app.Wear(store.Load(settings.Theme)); app.Moved();
         };
-        Closed += (_, _) => redraw.Stop();
+        Closed += (_, _) => { redraw.Stop(); tour.Stop(); app.AppWindowChanged -= OnScreen; };
         Saved = position;
         FillThemes();
         pages.SelectedIndex = 1;
@@ -249,12 +261,26 @@ public sealed class CustomizeWindow : Window
 
     void Changed() { redraw.Stop(); redraw.Start(); }
 
+    /// <summary>
+    /// Keeps on screen what the open page is about, until the person removes it. In "All", it goes through every situation.
+    /// </summary>
+    void OnScreen()
+    {
+        bool notices = page != Page.App && page != Page.Menu, on = page == Page.App ? app.AppWindow : testing;
+        var all = Enum.GetValues<NoticeKind>();
+        app.Hold(testing && notices ? Sample(kind ?? all[turn % all.Length]) : null);
+        if (testing && notices && kind == null) tour.Start(); else tour.Stop();
+        test.Visibility = page == Page.Menu ? Visibility.Collapsed : Visibility.Visible;
+        ((TextBlock)test.Content).Text = on ? Loc.T("Remove from screen", "Remover da tela") : Loc.T("Test on screen", "Testar na tela");
+    }
+
     void Draw()
     {
         app.Wear(draft);
         rename.IsEnabled = delete.IsEnabled = !draft.BuiltIn;
         save.IsEnabled = Dirty || draft.Id != settings.Theme;
         if (page == Page.App) { stage.Height = 270; stage.Child = appPreview; appPreview.Show(draft); return; }
+        if (page == Page.Menu) { stage.Height = 230; stage.Child = menuPreview; menuPreview.Show(draft); return; }
         stage.Height = 150;
         var cards = new WrapPanel { HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
         foreach (var k in kind is { } one ? [one] : new[] { NoticeKind.Connected, NoticeKind.LowBattery, NoticeKind.CriticalBattery, NoticeKind.Charging })
@@ -299,7 +325,7 @@ public sealed class CustomizeWindow : Window
         return b;
     }
 
-    IEnumerable<string> InTheme() => draft.Colors.Values.Concat([draft.Notification.Top, draft.Notification.Bottom, draft.Notification.Text, draft.Notification.Border, draft.App.Background, draft.App.Panel, draft.App.Border, draft.App.Accent, draft.App.Text, draft.App.Muted, draft.App.Highlight, draft.App.Success]);
+    IEnumerable<string> InTheme() => draft.Colors.Values.Concat([draft.Notification.Top, draft.Notification.Bottom, draft.Notification.Text, draft.Notification.Border, draft.App.Background, draft.App.Panel, draft.App.Border, draft.App.Accent, draft.App.Text, draft.App.Muted, draft.App.Highlight, draft.App.Success, draft.Menu.Background, draft.Menu.Selected, draft.Menu.Accent]);
 
     void ColorFields(params (string Label, Func<string> Get, Action<string> Set)[] fields)
     {
@@ -325,8 +351,8 @@ public sealed class CustomizeWindow : Window
 
     void LayerCards(LayerSet set, double startAt)
     {
-        Heading(Loc.T("Images", "Imagens"), Loc.T("Up to three, one over the other. Use PNG with a transparent background in the ones on top. You can also drop a file on them.",
-            "Até três, uma sobre a outra. Nas de cima, use PNG com fundo transparente. Também dá para arrastar um arquivo até elas."));
+        Heading(Loc.T("Images", "Imagens"), Loc.T("Up to three, one over the other. Use PNG with a transparent background in the ones on top. You can also drop a file on them. Animated GIF, WebP and SVG work too.",
+            "Até três, uma sobre a outra. Nas de cima, use PNG com fundo transparente. Também dá para arrastar um arquivo até elas. GIF, WebP e SVG animados funcionam."));
         LayerCard(Loc.T("Front image", "Imagem superior"), set.Front, startAt);
         LayerCard(Loc.T("Middle image", "Imagem intermediária"), set.Middle, startAt);
         LayerCard(Loc.T("Background image", "Imagem de fundo"), set.Back, startAt);
@@ -337,16 +363,36 @@ public sealed class CustomizeWindow : Window
         var inside = new StackPanel();
         var card = new Border { Child = inside, Background = Theme.Panel, BorderBrush = Theme.Line, BorderThickness = new(1), CornerRadius = new(6), Padding = new(14, 10, 14, 10), Margin = new(0, 0, 0, 10), AllowDrop = true };
 
-        void Put(string path)
+        async void Put(string path)
         {
-            if (!Try(() =>
+            // Decoding and drawing happen away from the window, which waits so nothing changes underneath.
+            IsEnabled = false; Cursor = Cursors.Wait;
+            string before = Title;
+            try
             {
-                string name = ThemeStore.AddImage(draft, path);
-                if (LayerImages.Get(draft.Files[name], 0, 1) == null) throw new ThemeException(Loc.T("Windows could not open this image.", "O Windows não conseguiu abrir esta imagem."));
+                byte[] data;
+                if (Path.GetExtension(path).Equals(".svg", StringComparison.OrdinalIgnoreCase))
+                {
+                    Title = Loc.T("Converting the SVG…", "Convertendo o SVG…");
+                    if (new FileInfo(path).Length > SvgFile.MaxBytes) throw new ThemeException(Loc.T("This SVG is too large.", "Este SVG é grande demais."));
+                    var svg = await Task.Run(() => { using var f = new MemoryStream(File.ReadAllBytes(path)); return SvgFile.Read(f); });
+                    data = await SvgPainter.Paint(svg);
+                    path = Path.ChangeExtension(path, WebP.IsAnimated(data) ? ".webp" : ".png");
+                }
+                else
+                {
+                    if (new FileInfo(path).Length > ThemeStore.MaxImage) throw new ThemeException(Loc.T($"This image is too large (the limit is {ThemeStore.MaxImage >> 20} MB).", $"Esta imagem é grande demais (o limite é {ThemeStore.MaxImage >> 20} MB)."));
+                    data = await File.ReadAllBytesAsync(path);
+                }
+                if (Animation.Possible(data)) await Animation.Verify(data);
+                else if (ThemeStore.IsImage(data) && LayerImages.Get(data, 0, 1) == null) throw new ThemeException(Loc.T("Windows could not open this image.", "O Windows não conseguiu abrir esta imagem."));
+                string name = ThemeStore.AddImage(draft, path, data);
                 if (layer.Image == null) layer.Transparency = startAt;
                 layer.Image = name;
-            })) return;
-            Fill(); Changed();
+                Fill(); Changed();
+            }
+            catch (Exception e) when (e is ThemeException or IOException or UnauthorizedAccessException or NotSupportedException) { MessageBox.Show(this, e.Message, before, MessageBoxButton.OK, MessageBoxImage.Warning); }
+            finally { IsEnabled = true; Cursor = null; Title = before; }
         }
 
         void Fill()
@@ -356,7 +402,7 @@ public sealed class CustomizeWindow : Window
             var buttons = new StackPanel { Orientation = Orientation.Horizontal }; DockPanel.SetDock(buttons, Dock.Right);
             buttons.Children.Add(Look.Button(layer.Image == null ? Loc.T("Choose image…", "Escolher imagem…") : Loc.T("Change…", "Trocar…"), () =>
             {
-                var d = new OpenFileDialog { Title = title, Filter = Loc.T("Images", "Imagens") + "|*.png;*.jpg;*.jpeg;*.webp;*.gif;*.bmp" };
+                var d = new OpenFileDialog { Title = title, Filter = Loc.T("Images", "Imagens") + "|*.png;*.jpg;*.jpeg;*.webp;*.gif;*.bmp;*.svg" };
                 if (d.ShowDialog(this) == true) Put(d.FileName);
             }));
             if (layer.Image != null)
@@ -399,8 +445,8 @@ public sealed class CustomizeWindow : Window
     void Build()
     {
         body.Children.Clear();
-        app.Hold(page == Page.Position ? Sample(NoticeKind.Connected) : null);
         if (page == Page.App) BuildApp();
+        else if (page == Page.Menu) BuildMenu();
         else if (page == Page.Position) BuildPosition();
         else if (kind is { } k) BuildOne(k);
         else
@@ -410,6 +456,7 @@ public sealed class CustomizeWindow : Window
             BuildStyle(draft.Notification);
         }
         Draw();
+        OnScreen();
     }
 
     void BuildOne(NoticeKind k)
@@ -440,12 +487,26 @@ public sealed class CustomizeWindow : Window
     void BuildApp()
     {
         var a = draft.App;
-        Heading(Loc.T("Colors", "Cores"), Loc.T("Used in the L4 and R4 window and in the menu next to the clock.", "Usadas na janela do L4 e R4 e no menu ao lado do relógio."));
+        Heading(Loc.T("Colors", "Cores"), Loc.T("Used in the window that sets up L4 and R4.", "Usadas na janela que configura o L4 e o R4."));
         ColorFields((Loc.T("Background", "Fundo"), () => a.Background, c => a.Background = c), (Loc.T("Buttons and controller", "Botões e controle"), () => a.Panel, c => a.Panel = c),
             (Loc.T("Borders", "Bordas"), () => a.Border, c => a.Border = c), (Loc.T("Selection and titles", "Seleção e títulos"), () => a.Accent, c => a.Accent = c),
             (Loc.T("Text", "Texto"), () => a.Text, c => a.Text = c), (Loc.T("Tips", "Dicas"), () => a.Muted, c => a.Muted = c),
             (Loc.T("Warnings", "Avisos"), () => a.Highlight, c => a.Highlight = c), (Loc.T("Confirmation", "Confirmação"), () => a.Success, c => a.Success = c));
+        SliderRow(body, Loc.T("Background transparency", "Transparência do fundo"), 0, 0.95, () => a.Transparency, v => a.Transparency = v, Percent);
+        SliderRow(body, Loc.T("Rounded corners", "Cantos arredondados"), 0, 40, () => a.Corners, v => a.Corners = v, v => $"{v:0}");
         LayerCards(a.Layers, 0.6); // starts faint, so the text on top can be read
+    }
+
+    void BuildMenu()
+    {
+        var m = draft.Menu;
+        Heading(Loc.T("Colors", "Cores"), Loc.T("Used in the menu that opens when you right-click the icon next to the clock.", "Usadas no menu que abre ao clicar com o botão direito no ícone ao lado do relógio."));
+        ColorFields((Loc.T("Background", "Fundo"), () => m.Background, c => m.Background = c), (Loc.T("Text", "Texto"), () => m.Text, c => m.Text = c),
+            (Loc.T("Status line", "Linha de status"), () => m.Muted, c => m.Muted = c), (Loc.T("Item under the mouse", "Item sob o mouse"), () => m.Selected, c => m.Selected = c),
+            (Loc.T("Borders and lines", "Bordas e linhas"), () => m.Border, c => m.Border = c), (Loc.T("Check mark", "Marca de ativado"), () => m.Accent, c => m.Accent = c));
+        var same = Look.Button(Loc.T("Use the colors of the L4 and R4 window", "Usar as cores da janela do L4 e R4"), () => { draft.Menu = null!; draft.Normalize(); Build(); });
+        same.HorizontalAlignment = HorizontalAlignment.Left; same.Margin = new(0, 6, 0, 0);
+        body.Children.Add(same);
     }
 
     void BuildPosition()

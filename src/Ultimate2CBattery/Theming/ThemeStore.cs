@@ -101,8 +101,13 @@ public sealed class ThemeStore(string root)
     public static string AddImage(AppTheme theme, string path)
     {
         using var stream = File.OpenRead(path);
-        byte[] data = ReadLimited(stream, MaxImage, Path.GetFileName(path));
-        if (!IsImage(data)) throw new ThemeException(Loc.T("This file is not a supported image. Use PNG, JPG, WebP, GIF or BMP.", "Este arquivo não é uma imagem aceita. Use PNG, JPG, WebP, GIF ou BMP."));
+        return AddImage(theme, Path.GetFileName(path), ReadLimited(stream, MaxImage, Path.GetFileName(path)));
+    }
+
+    public static string AddImage(AppTheme theme, string path, byte[] data)
+    {
+        if (!IsImage(data)) throw new ThemeException(Loc.T("This file is not a supported image. Use PNG, JPG, WebP, GIF, BMP or SVG.", "Este arquivo não é uma imagem aceita. Use PNG, JPG, WebP, GIF, BMP ou SVG."));
+        if (data.Length > MaxImage) throw new ThemeException(Loc.T("This image is too large.", "Esta imagem é grande demais."));
         foreach (var (known, bytes) in theme.Files) if (bytes.AsSpan().SequenceEqual(data)) return known;
         if (theme.Files.Values.Sum(f => (long)f.Length) + data.Length > MaxTotal) throw new ThemeException(Loc.T("The images of this theme are too large.", "As imagens deste tema são grandes demais."));
         string stem = Slug(Path.GetFileNameWithoutExtension(path)), extension = Slug(Path.GetExtension(path)), name = $"{stem}.{extension}";
