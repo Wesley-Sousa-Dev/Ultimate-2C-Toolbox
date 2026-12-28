@@ -22,6 +22,13 @@ public static class LayerImages
         return cache[key] = Decode(data, blur, vividness);
     }
 
+    /// <summary>Says why an image will not be accepted, before it goes into a theme. Runs away from the window.</summary>
+    public static async Task Verify(byte[] data)
+    {
+        if (Animation.Possible(data)) await Animation.Verify(data);
+        else if (await Task.Run(() => Decode(data, 0, 1)) == null) throw new ThemeException(Loc.T("Windows could not open this image, or it is too large.", "O Windows não conseguiu abrir esta imagem, ou ela é grande demais."));
+    }
+
     static BitmapSource? Decode(byte[] data, double blur, double vividness)
     {
         try

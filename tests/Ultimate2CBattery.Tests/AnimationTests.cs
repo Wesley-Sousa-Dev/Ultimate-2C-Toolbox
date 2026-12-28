@@ -52,6 +52,7 @@ static class AnimationTests
             <rect><animate attributeName='x' dur='2s' repeatCount='indefinite'/><animate attributeName='xlink:href' to='javascript:evil()' dur='300ms'/></rect></svg>
             """);
         Check.Equal("svg: programs and the internet are removed", s.Markup.Contains("evil") && s.Markup.Replace("to=\"javascript:evil()\"", "").Contains("evil"), false);
+        Check.Equal("svg: says when something was removed", (s.Unsafe, Read($"<svg {Ns}><rect onclick='x()'/></svg>").Unsafe, Read($"<svg {Ns}><image href='https://x.test/a.png'/></svg>").Unsafe, Read($"<svg {Ns}><style>.a{{fill:url(#g)}}</style><a href='https://x.test'><use href='#g' fill='url(#g)'/></a></svg>").Unsafe), (true, true, true, false));
         Check.Equal("svg: the drawing stays", (s.Markup.Contains("url(#g)"), s.Markup.Contains("href=\"#g\""), s.Markup.Contains("data:image/png")), (true, true, true));
         Check.Equal("svg: size and period", (s.Width, s.Height, s.Seconds, s.Loops), (200.0, 100.0, 6.0, true));
         Check.Equal("svg: css animation", Read($"<svg {Ns} width='30px' height='10'><style>@keyframes a{{to{{opacity:0}}}} .b{{animation:a 1.5s infinite}}</style></svg>").Seconds, 1.5);

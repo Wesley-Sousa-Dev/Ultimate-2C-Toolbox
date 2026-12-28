@@ -12,7 +12,7 @@ namespace Ultimate2CBattery;
 /// </summary>
 public sealed class ThemeStore(string root)
 {
-    public const int MaxImage = 15 << 20, MaxTotal = 60 << 20, MaxJson = 1 << 20;
+    public const int MaxImage = 15 << 20, MaxTotal = 60 << 20, MaxJson = 1 << 20, MaxAnimated = 10;
     const string Json = "theme.json", Assets = "assets";
 
     public string Root => root;
@@ -78,7 +78,7 @@ public sealed class ThemeStore(string root)
     }
 
     /// <summary>Counts what is really read: the size declared inside a zip can lie.</summary>
-    static byte[] ReadLimited(Stream stream, int limit, string name)
+    internal static byte[] ReadLimited(Stream stream, int limit, string name)
     {
         using var memory = new MemoryStream();
         var buffer = new byte[81920];
@@ -90,12 +90,19 @@ public sealed class ThemeStore(string root)
         return memory.ToArray();
     }
 
-    /// <summary>Recognized by content, not by the name: PNG, JPEG, GIF, BMP and WebP.</summary>
-    public static bool IsImage(byte[] d)
+    /// <summary>
+    /// The extension that matches the content, or null if it is not an accepted image. The name of the file is never trusted: a
+    /// program can start like an image and call itself something that Windows runs.
+    /// </summary>
+    public static string? Kind(byte[] d)
     {
         bool Has(int at, string text) => d.Length >= at + text.Length && Encoding.Latin1.GetString(d, at, text.Length) == text;
-        return Has(0, "\u0089PNG") || Has(0, "\u00FF\u00D8\u00FF") || Has(0, "GIF8") || Has(0, "BM") || (Has(0, "RIFF") && Has(8, "WEBP"));
+        return Has(0, "\u0089PNG") ? "png" : Has(0, "\u00FF\u00D8\u00FF") ? "jpg" : Has(0, "GIF8") ? "gif" : Has(0, "BM") ? "bmp" : Has(0, "RIFF") && Has(8, "WEBP") ? "webp" : null;
     }
+
+    public static bool IsImage(byte[] data) => Kind(data) != null;
+    public static bool Moves(byte[] data) => Kind(data) == "gif" || WebP.IsAnimated(data);
+    internal static ThemeException TooManyAnimations() => new(Loc.T($"This theme has too many animated images (the limit is {MaxAnimated}).", $"Este tema tem imagens animadas demais (o limite é {MaxAnimated})."));
 
     /// <summary>Adds an image from disk to the theme and returns the name it got.</summary>
     public static string AddImage(AppTheme theme, string path)
@@ -109,8 +116,10 @@ public sealed class ThemeStore(string root)
         if (!IsImage(data)) throw new ThemeException(Loc.T("This file is not a supported image. Use PNG, JPG, WebP, GIF, BMP or SVG.", "Este arquivo não é uma imagem aceita. Use PNG, JPG, WebP, GIF, BMP ou SVG."));
         if (data.Length > MaxImage) throw new ThemeException(Loc.T("This image is too large.", "Esta imagem é grande demais."));
         foreach (var (known, bytes) in theme.Files) if (bytes.AsSpan().SequenceEqual(data)) return known;
-        if (theme.Files.Values.Sum(f => (long)f.Length) + data.Length > MaxTotal) throw new ThemeException(Loc.T("The images of this theme are too large.", "As imagens deste tema são grandes demais."));
-        string stem = Slug(Path.GetFileNameWithoutExtension(path)), extension = Slug(Path.GetExtension(path)), name = $"{stem}.{extension}";
+        var used = theme.Images.Select(i => i.Image).OfType<string>().Distinct(StringComparer.OrdinalIgnoreCase).Where(theme.Files.ContainsKey).Select(n => theme.Files[n]).ToList();
+        if (Moves(data) && used.Count(Moves) >= MaxAnimated) throw TooManyAnimations();
+        if (used.Sum(f => (long)f.Length) + data.Length > MaxTotal) throw new ThemeException(Loc.T("The images of this theme are too large.", "As imagens deste tema são grandes demais."));
+        string stem = Slug(Path.GetFileNameWithoutExtension(path)), extension = Kind(data)!, name = $"{stem}.{extension}";
         for (int i = 2; theme.Files.ContainsKey(name); i++) name = $"{stem}-{i}.{extension}";
         theme.Files[name] = data;
         return name;
@@ -161,36 +170,29 @@ public sealed class ThemeStore(string root)
         static string Remove(string f) { File.Delete(f); return f; }
     }
 
-    /// <summary>Reads an exported theme and saves it here. Accepts a zip with the files at the root or inside one folder.</summary>
-    public AppTheme Import(string path)
+    /// <summary>Checks an exported theme and reads it, without saving anything. The files may be at the root of the zip or inside one folder.</summary>
+    public static AppTheme Open(string path)
     {
-        AppTheme theme;
-        try
-        {
-            using var zip = ZipFile.OpenRead(path);
-            var json = zip.Entries.Where(e => e.Name.Equals(Json, StringComparison.OrdinalIgnoreCase)).MinBy(e => e.FullName.Length)
-                ?? throw new ThemeException(Loc.T("This file is not a theme: there is no theme.json inside.", "Este arquivo não é um tema: não há um theme.json dentro dele."));
-            string prefix = json.FullName[..^json.Name.Length].Replace('\\', '/') + Assets + "/";
-            var images = new Dictionary<string, Func<Stream>>(StringComparer.OrdinalIgnoreCase);
-            foreach (var e in zip.Entries)
-                if (e.Name != "" && e.FullName.Replace('\\', '/') is { } full && full.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) && full.Length == prefix.Length + e.Name.Length)
-                    images.TryAdd(e.Name, e.Open);
-            using var stream = json.Open();
-            theme = Build(Encoding.UTF8.GetString(ReadLimited(stream, MaxJson, Json)).TrimStart('\uFEFF'), images, "");
-        }
-        catch (InvalidDataException) { throw new ThemeException(Loc.T("This file is not a valid theme.", "Este arquivo não é um tema válido.")); }
+        var (json, images) = ThemePackage.Read(path);
+        var theme = Build(json, images.ToDictionary(i => i.Key, i => (Func<Stream>)(() => new MemoryStream(i.Value)), StringComparer.OrdinalIgnoreCase), "");
 
         // The names inside are only labels until here: on disk every image gets a safe name.
         var renamed = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         var files = new Dictionary<string, byte[]>(StringComparer.OrdinalIgnoreCase);
         foreach (var (name, data) in theme.Files)
         {
-            string stem = Slug(Path.GetFileNameWithoutExtension(name)), extension = Slug(Path.GetExtension(name)), safe = $"{stem}.{extension}";
+            string stem = Slug(Path.GetFileNameWithoutExtension(name)), extension = Kind(data)!, safe = $"{stem}.{extension}";
             for (int i = 2; files.ContainsKey(safe); i++) safe = $"{stem}-{i}.{extension}";
             renamed[name] = safe; files[safe] = data;
         }
         foreach (var layer in theme.Images) if (layer.Image is { } n) layer.Image = renamed[n];
         theme.Files = files;
+        return theme;
+    }
+
+    /// <summary>Saves a theme that was opened, without replacing one with the same name.</summary>
+    public AppTheme Import(AppTheme theme)
+    {
         theme.Name = FreeName(theme.Name);
         Save(theme);
         return theme;

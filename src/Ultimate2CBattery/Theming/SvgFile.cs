@@ -24,6 +24,8 @@ public sealed class SvgFile
     public double Seconds { get; init; }
     /// <summary>Animations that repeat are captured from the second round on, when all of them have started.</summary>
     public bool Loops { get; init; }
+    /// <summary>There were programs or links to other places inside. They are not in Markup.</summary>
+    public bool Unsafe { get; init; }
 
     static readonly HashSet<string> Forbidden = new(StringComparer.OrdinalIgnoreCase) { "script", "foreignObject", "iframe", "object", "embed", "audio", "video", "canvas", "link", "meta", "base", "handler", "listener" };
 
@@ -43,25 +45,26 @@ public sealed class SvgFile
         catch (XmlException) { throw Bad(); }
         if (xml.Root is not { } root || root.Name.LocalName != "svg") throw Bad();
 
+        bool found = root.Descendants().Any(e => e.Name.LocalName.ToLowerInvariant() is "script" or "handler" or "listener" or "iframe" or "object" or "embed");
         root.Descendants().Where(e => Forbidden.Contains(e.Name.LocalName)).ToList().ForEach(e => { if (e.Parent != null) e.Remove(); });
         foreach (var e in root.DescendantsAndSelf().ToList())
         {
             foreach (var a in e.Attributes().ToList())
             {
                 string name = a.Name.LocalName, value = a.Value.Trim();
-                if (name.StartsWith("on", StringComparison.OrdinalIgnoreCase)) a.Remove();
-                else if (name is "href" or "src") { if (!value.StartsWith('#') && !Regex.IsMatch(value, "^data:image/(png|jpeg|jpg|gif|webp);base64,", RegexOptions.IgnoreCase)) a.Remove(); }
+                if (name.StartsWith("on", StringComparison.OrdinalIgnoreCase)) { a.Remove(); found = true; }
+                else if (name is "href" or "src") { if (!value.StartsWith('#') && !Regex.IsMatch(value, "^data:image/(png|jpeg|jpg|gif|webp);base64,", RegexOptions.IgnoreCase)) { a.Remove(); found |= e.Name.LocalName != "a" || value.StartsWith("javascript", StringComparison.OrdinalIgnoreCase); } }
                 else if (name == "attributeName" && value.EndsWith("href", StringComparison.OrdinalIgnoreCase)) { a.Value = "none"; }
-                else if (!a.IsNamespaceDeclaration && (value.Contains('\\') || value.Contains("url(", StringComparison.OrdinalIgnoreCase))) a.Value = Style(a.Value);
+                else if (!a.IsNamespaceDeclaration && (value.Contains('\\') || value.Contains("url(", StringComparison.OrdinalIgnoreCase))) a.Value = Style(a.Value, ref found);
             }
-            if (e.Name.LocalName == "style") e.Value = Style(e.Value);
+            if (e.Name.LocalName == "style") e.Value = Style(e.Value, ref found);
         }
 
         var (w, h) = Size(root);
         root.SetAttributeValue("viewBox", root.Attribute("viewBox")?.Value ?? FormattableString.Invariant($"0 0 {w} {h}"));
         root.SetAttributeValue("width", "100%"); root.SetAttributeValue("height", "100%");
         string markup = root.ToString(SaveOptions.DisableFormatting);
-        return new() { Markup = markup, Width = w, Height = h, Seconds = Period(root, markup), Loops = Regex.IsMatch(markup, @"indefinite|\binfinite\b") };
+        return new() { Markup = markup, Width = w, Height = h, Seconds = Period(root, markup), Loops = Regex.IsMatch(markup, @"indefinite|\binfinite\b"), Unsafe = found };
     }
 
     static ThemeException Bad() => new(Loc.T("This SVG could not be read.", "Não foi possível ler este SVG."));
@@ -78,12 +81,14 @@ public sealed class SvgFile
         }
     }
 
-    static string Style(string css)
+    static string Style(string css, ref bool found)
     {
         // Escapes could hide what comes next: u\72l( is url(
         css = Regex.Replace(css, @"\\([0-9a-fA-F]{1,6})\s?", m => Convert.ToInt32(m.Groups[1].Value, 16) is var c and >= 32 and < 127 ? ((char)c).ToString() : "").Replace("\\", "");
-        css = Regex.Replace(css, @"@import[^;]*(;|$)", "", RegexOptions.IgnoreCase);
-        return Regex.Replace(css, @"url\(\s*(?!['""]?\s*(#|data:image/(png|jpeg|jpg|gif|webp);))[^)]*\)?", "none", RegexOptions.IgnoreCase);
+        string safe = Regex.Replace(css, @"@import[^;]*(;|$)", "", RegexOptions.IgnoreCase);
+        safe = Regex.Replace(safe, @"url\(\s*(?!['""]?\s*(#|data:image/(png|jpeg|jpg|gif|webp);))[^)]*\)?", "none", RegexOptions.IgnoreCase);
+        found |= safe != css;
+        return safe;
     }
 
     static (double, double) Size(XElement root)

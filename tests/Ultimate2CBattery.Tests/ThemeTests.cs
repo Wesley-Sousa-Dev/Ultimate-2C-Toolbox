@@ -51,6 +51,7 @@ static class ThemeTests
         Check.Equal("text renamed to png", Fails(() => ThemeStore.AddImage(t, text)), "refused");
         t.Notification.Layers.Back.Image = name;
         t.Files["unused.png"] = Png;
+        Check.Equal("the extension comes from the content", ThemeStore.AddImage(t.Clone(), "x.exe", [.. "GIF89a"u8]), "x.gif");
         store.Save(t);
         Check.Equal("editing a built-in theme creates a copy", (t.Id, t.BuiltIn, store.Load("red-night").Name), ("meu-ceu", false, "Red Night"));
         Check.Equal("only images in use are saved", string.Join(",", Directory.GetFiles(Path.Combine(store.Root, t.Id, "assets")).Select(Path.GetFileName)), name);
@@ -63,7 +64,7 @@ static class ThemeTests
         string zip = Path.Combine(folder, "theme.zip");
         ThemeStore.Export(loaded, zip); ThemeStore.Export(loaded, zip);
         using (var z = ZipFile.OpenRead(zip)) Check.Equal("exported file", string.Join(",", z.Entries.Select(e => e.FullName)), "theme.json,assets/" + name);
-        var imported = store.Import(zip);
+        var imported = store.Import(ThemeStore.Open(zip));
         Check.Equal("import does not overwrite", (imported.Id, imported.Name, imported.Files.Count, imported.App.Accent), ("meu-ceu-2", "Meu Céu (2)", 1, "#00FF00"));
 
         store.Delete(imported.Id); store.Delete("steam"); store.Delete(".."); store.Delete("");
@@ -86,15 +87,49 @@ static class ThemeTests
         }
         static byte[] Json(string image) => Encoding.UTF8.GetBytes($$"""{ "name": "../../evil", "notification": { "layers": { "back": { "image": "{{image}}" } } } }""");
 
-        var t = store.Import(Zip(("theme.json", Json("../../../evil.png")), ("assets/../../../evil.png", Png), ("../evil.png", Png)));
-        Check.Equal("paths inside a theme are not followed", (t.Id, t.Files.Count, t.Notification.Layers.Back.Image, Directory.GetFiles(folder, "evil*", SearchOption.AllDirectories).Length), ("evil", 0, (string?)null, 0));
-        t = store.Import(Zip(("My theme/theme.json", Json("CON.png")), ("My theme/assets/CON.png", Png)));
+        AppTheme Import(string path) => store.Import(ThemeStore.Open(path));
+        string Refused(params (string Name, byte[] Data)[] files) => Fails(() => Import(Zip([("theme.json", Json("a.png")), .. files])));
+
+        Check.Equal("path that leaves the theme", (Refused(("assets/../../../evil.png", Png)), Refused(("../evil.png", Png)), Refused(("/evil.png", Png)), Refused(("C:\\evil.png", Png)), Refused(("a\\..\\..\\evil.png", Png))), ("refused", "refused", "refused", "refused", "refused"));
+        var t = Import(Zip(("theme.json", Json("../../../evil.png")), ("assets/a.png", Png)));
+        Check.Equal("path in theme.json is not followed", (t.Id, t.Files.Count, t.Notification.Layers.Back.Image, Directory.GetFiles(folder, "evil*", SearchOption.AllDirectories).Length), ("evil", 0, (string?)null, 0));
+        t = Import(Zip(("My theme/theme.json", Json("CON.png")), ("My theme/assets/CON.png", Png)));
         Check.Equal("theme inside a folder, image with a reserved name", (t.Id, t.Notification.Layers.Back.Image), ("evil-2", "theme-con.png"));
-        Check.Equal("image that is not one", store.Import(Zip(("theme.json", Json("a.png")), ("assets/a.png", "MZ"u8.ToArray()))).Files.Count, 0);
-        Check.Equal("huge image", Fails(() => store.Import(Zip(("theme.json", Json("a.png")), ("assets/a.png", new byte[ThemeStore.MaxImage + 1])))), "refused");
-        Check.Equal("no theme.json", Fails(() => store.Import(Zip(("a.txt", Png)))), "refused");
+        t = Import(Zip(("theme.json", Json("a.hta")), ("assets/a.hta", [.. "GIF89a<script>"u8]), ("read me.txt", "hi"u8.ToArray()), ("preview.png", "MZ"u8.ToArray()), ("__MACOSX/._x", Png), ("assets/", [])));
+        Check.Equal("program that starts like an image gets the extension of an image", (t.Notification.Layers.Back.Image, string.Join(",", Directory.GetFiles(Path.Combine(store.Root, t.Id), "*", SearchOption.AllDirectories).Select(Path.GetFileName).Order())), ("a.gif", "a.gif,theme.json"));
+        int before = store.List().Count;
+        Check.Equal("programs inside a theme", (Refused(("assets/a.png", "MZ"u8.ToArray())), Refused(("install.exe", "MZ"u8.ToArray())), Refused(("assets/x/run.bat", [1])), Refused(("more.zip", [1]))), ("refused", "refused", "refused", "refused"));
+        Check.Equal("svg inside a theme", (Refused(("assets/a.svg", "<svg/>"u8.ToArray())), Refused(("a.SVG", "<svg/>"u8.ToArray())), Refused(("assets/a.png", "<svg onload='x'/>"u8.ToArray()))), ("refused", "refused", "refused"));
+        Check.Equal("too many animations", Refused([.. Enumerable.Range(0, ThemeStore.MaxAnimated + 1).Select(i => ($"assets/{i}.gif", "GIF89a"u8.ToArray()))]), "refused");
+        Check.Equal("no theme.json", Fails(() => Import(Zip(("a.txt", Png)))), "refused");
+
+        // Zip bombs: one large image, many large ones, thousands of names, and a zip that lies about what it holds.
+        byte[] large = [.. Png, .. new byte[ThemeStore.MaxImage]];
+        Check.Equal("bomb: huge image", Refused(("assets/a.png", large)), "refused");
+        Check.Equal("bomb: many large images", Refused([.. Enumerable.Range(0, 6).Select(i => ($"assets/{i}.png", large[..^100]))]), "refused");
+        Check.Equal("bomb: outside the images too", Refused([.. Enumerable.Range(0, 5).Select(i => ($"{i}.txt", large))]), "refused");
+        Check.Equal("bomb: thousands of files", Refused([.. Enumerable.Range(0, 5000).Select(i => ($"{i}.txt", Array.Empty<byte>()))]), "refused");
+        void Patch(string path, byte[] signature, int offset, byte[] value) { var b = File.ReadAllBytes(path); for (int at = 0; (at = b.AsSpan(at).IndexOf(signature) is var n and >= 0 ? at + n : -1) >= 0; at++) value.CopyTo(b, at + offset); File.WriteAllBytes(path, b); }
+        byte[] index = [.. "PK"u8, 1, 2], end = [.. "PK"u8, 5, 6];
+        string lies = Zip([("theme.json", Json("0.png")), .. Enumerable.Range(0, 5000).Select(i => ($"{i}.txt", Array.Empty<byte>()))]);
+        Patch(lies, end, 10, [2, 0]);
+        Check.Equal("bomb: lies about how many files there are", Fails(() => Import(lies)), "refused");
+        lies = Zip(("theme.json", Json("a.png")), ("assets/a.png", large));
+        Patch(lies, index, 24, [9, 0, 0, 0]);
+        Check.Equal("bomb: lies about the size", Fails(() => { var opened = ThemeStore.Open(lies); if (opened.Files.Values.Sum(f => f.Length) < 100) throw new ThemeException("cut at the size it declared"); }), "refused");
+        string locked = Zip(("theme.json", Json("a.png"))); Patch(locked, index, 8, [1, 0]);
+        Check.Equal("locked with a password", Fails(() => Import(locked)), "refused");
+        var random = new Random(5); byte[] good = File.ReadAllBytes(Zip(("theme.json", Json("a.png")), ("assets/a.png", Png))); string damaged = Path.Combine(folder, "damaged.zip"); int calm = 0;
+        for (int i = 0; i < 2000; i++)
+        {
+            var b = (byte[])good.Clone(); for (int k = 0; k < 3; k++) b[random.Next(b.Length)] = (byte)random.Next(256);
+            File.WriteAllBytes(damaged, i % 2 == 0 ? b : b[..random.Next(b.Length)]);
+            try { ThemeStore.Open(damaged); calm++; } catch (ThemeException) { calm++; }
+        }
+        Check.Equal("damaged files are refused without crashing", calm, 2000);
+        Check.Equal("nothing refused was saved", store.List().Count, before);
         string junk = Path.Combine(folder, "junk.zip"); File.WriteAllText(junk, "junk");
-        Check.Equal("not a zip", Fails(() => store.Import(junk)), "refused");
+        Check.Equal("not a zip", Fails(() => Import(junk)), "refused");
     }
 
     static void Colors()

@@ -64,7 +64,7 @@ public sealed class CustomizeWindow : Window
         Tool(Loc.T("New", "Novo"), New, Loc.T("Creates a theme from the one on screen", "Cria um tema a partir do que está na tela"));
         rename = Tool(Loc.T("Rename", "Renomear"), Rename, Loc.T("Changes the name of this theme", "Muda o nome deste tema"));
         delete = Tool(Loc.T("Delete", "Excluir"), Delete, Loc.T("Deletes this theme from the PC", "Apaga este tema do PC"));
-        Tool(Loc.T("Import…", "Importar…"), Import, Loc.T("Opens a theme someone shared with you", "Abre um tema que alguém compartilhou com você"));
+        Tool(Loc.T("Import…", "Importar…"), Import, Loc.T("Checks and opens a theme someone shared with you. Be careful with themes from the internet", "Verifica e abre um tema que alguém compartilhou com você. Cuidado com temas da internet"));
         Tool(Loc.T("Export…", "Exportar…"), Export, Loc.T("Saves this theme in one file, to share", "Salva este tema em um arquivo, para compartilhar"));
 
         save = Look.Button(Loc.T("Save and use", "Salvar e usar"), () => Save(), true);
@@ -192,12 +192,22 @@ public sealed class CustomizeWindow : Window
 
     static string Filter => Loc.T("Theme", "Tema") + " (*.zip)|*.zip";
 
-    void Import()
+    async void Import()
     {
         if (!AskToSave()) return;
         var d = new OpenFileDialog { Filter = Filter, Title = Loc.T("Import theme", "Importar tema") };
+        if (d.ShowDialog(this) != true) return;
+        IsEnabled = false; Cursor = Cursors.Wait;
+        string before = Title; Title = Loc.T("Checking the theme…", "Verificando o tema…");
         AppTheme? theme = null;
-        if (d.ShowDialog(this) == true && Try(() => theme = store.Import(d.FileName))) Take(theme!);
+        try
+        {
+            theme = await Task.Run(() => ThemeStore.Open(d.FileName));
+            foreach (byte[] image in theme.Files.Values) await LayerImages.Verify(image);
+        }
+        catch (Exception e) when (e is ThemeException or IOException or UnauthorizedAccessException) { theme = null; MessageBox.Show(this, e.Message, before, MessageBoxButton.OK, MessageBoxImage.Warning); }
+        finally { IsEnabled = true; Cursor = null; Title = before; }
+        if (theme != null && new ImportWindow(theme) { Owner = this }.ShowDialog() == true && Try(() => store.Import(theme))) Take(theme);
     }
 
     void Export()
@@ -371,12 +381,14 @@ public sealed class CustomizeWindow : Window
             try
             {
                 byte[] data;
+                bool cleaned = false;
                 if (Path.GetExtension(path).Equals(".svg", StringComparison.OrdinalIgnoreCase))
                 {
                     Title = Loc.T("Converting the SVG…", "Convertendo o SVG…");
                     if (new FileInfo(path).Length > SvgFile.MaxBytes) throw new ThemeException(Loc.T("This SVG is too large.", "Este SVG é grande demais."));
                     var svg = await Task.Run(() => { using var f = new MemoryStream(File.ReadAllBytes(path)); return SvgFile.Read(f); });
                     data = await SvgPainter.Paint(svg);
+                    cleaned = svg.Unsafe;
                     path = Path.ChangeExtension(path, WebP.IsAnimated(data) ? ".webp" : ".png");
                 }
                 else
@@ -384,12 +396,12 @@ public sealed class CustomizeWindow : Window
                     if (new FileInfo(path).Length > ThemeStore.MaxImage) throw new ThemeException(Loc.T($"This image is too large (the limit is {ThemeStore.MaxImage >> 20} MB).", $"Esta imagem é grande demais (o limite é {ThemeStore.MaxImage >> 20} MB)."));
                     data = await File.ReadAllBytesAsync(path);
                 }
-                if (Animation.Possible(data)) await Animation.Verify(data);
-                else if (ThemeStore.IsImage(data) && LayerImages.Get(data, 0, 1) == null) throw new ThemeException(Loc.T("Windows could not open this image.", "O Windows não conseguiu abrir esta imagem."));
+                if (ThemeStore.IsImage(data)) await LayerImages.Verify(data);
                 string name = ThemeStore.AddImage(draft, path, data);
                 if (layer.Image == null) layer.Transparency = startAt;
                 layer.Image = name;
                 Fill(); Changed();
+                if (cleaned) MessageBox.Show(this, Loc.T("This SVG had a program or links to other places inside. They did not run and were removed: only the drawing went into the theme.\n\nBe careful with other files from the same place.", "Este SVG tinha um programa ou links para outros lugares dentro dele. Eles não foram executados e saíram: só o desenho entrou no tema.\n\nTenha cuidado com outros arquivos do mesmo lugar."), before, MessageBoxButton.OK, MessageBoxImage.Warning);
             }
             catch (Exception e) when (e is ThemeException or IOException or UnauthorizedAccessException or NotSupportedException) { MessageBox.Show(this, e.Message, before, MessageBoxButton.OK, MessageBoxImage.Warning); }
             finally { IsEnabled = true; Cursor = null; Title = before; }
