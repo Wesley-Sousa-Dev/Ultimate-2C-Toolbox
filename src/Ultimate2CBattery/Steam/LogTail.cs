@@ -6,9 +6,16 @@ namespace Ultimate2CBattery;
 /// <summary>Follows the end of a log file, including when it is recreated.</summary>
 public sealed class LogTail(string path, Action<string> onLine, Action onReset)
 {
-    long position = -1;
+    long position;
     DateTime created;
     readonly StringBuilder partial = new();
+
+    /// <summary>Reads everything already in the file.</summary>
+    public void CatchUp()
+    {
+        long before;
+        do { before = position; Poll(); } while (position != before);
+    }
 
     public void Poll()
     {
@@ -16,7 +23,7 @@ public sealed class LogTail(string path, Action<string> onLine, Action onReset)
         {
             var info = new FileInfo(path);
             if (!info.Exists) return;
-            if (position < 0) { position = info.Length; created = info.CreationTimeUtc; return; } // start at the end: only what comes next matters
+            if (created == default) created = info.CreationTimeUtc;
             if (info.Length < position || info.CreationTimeUtc != created) { position = 0; created = info.CreationTimeUtc; partial.Clear(); onReset(); }
             if (info.Length == position) return;
             using var f = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
